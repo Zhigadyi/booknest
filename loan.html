@@ -5,81 +5,85 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Форма оформления выдачи книги в библиотеке BookNest">
   <title>Оформление выдачи — BookNest</title>
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/base.css">
+  <link rel="stylesheet" href="styles/layout.css">
+  <link rel="stylesheet" href="styles/components.css">
 </head>
 <body>
-  <a href="#main">Перейти к содержимому</a>
-  <header>
-    <p><a href="index.html">BookNest</a></p>
-    <nav aria-label="Основное меню">
-      <ul>
-        <li><a href="index.html">Каталог</a></li>
-        <li><a href="book.html">Книга</a></li>
-        <li><a href="loan.html" aria-current="page">Оформление выдачи</a></li>
+  <a class="skip-link" href="#main">Перейти к содержимому</a>
+  <header class="site-header">
+    <p class="site-header__brand"><a href="index.html">BookNest</a></p>
+    <nav class="nav" aria-label="Основное меню">
+      <ul class="nav__list">
+        <li class="nav__item"><a class="nav__link" href="index.html">Каталог</a></li>
+        <li class="nav__item"><a class="nav__link" href="book.html">Книга</a></li>
+        <li class="nav__item"><a class="nav__link" href="loan.html" aria-current="page">Оформление выдачи</a></li>
       </ul>
     </nav>
   </header>
-  <main id="main">
+  <main class="page" id="main">
     <h1>Оформление выдачи</h1>
     <p>Выбранная книга: <a href="book.html">Мастер и Маргарита</a>, Михаил Булгаков.</p>
 
-    <form action="loan.html" method="post">
-      <fieldset>
-        <legend>Данные читателя</legend>
-        <p>
+    <form class="form" action="loan.html" method="post">
+      <fieldset class="form__group">
+        <legend class="form__legend">Данные читателя</legend>
+        <p class="form__row">
           <label for="name">Имя и фамилия</label>
-          <input id="name" name="name" type="text" autocomplete="name" required>
+          <input class="form__control" id="name" name="name" type="text" autocomplete="name" required>
         </p>
-        <p>
+        <p class="form__row">
           <label for="email">Электронная почта</label>
-          <input id="email" name="email" type="email" autocomplete="email" required>
+          <input class="form__control" id="email" name="email" type="email" autocomplete="email" required>
         </p>
-        <p>
+        <p class="form__row">
           <label for="phone">Телефон</label>
-          <input id="phone" name="phone" type="tel" autocomplete="tel">
+          <input class="form__control" id="phone" name="phone" type="tel" autocomplete="tel">
         </p>
       </fieldset>
 
-      <fieldset>
-        <legend>Условия выдачи</legend>
-        <p>
+      <fieldset class="form__group">
+        <legend class="form__legend">Условия выдачи</legend>
+        <p class="form__row">
           <label for="start">Дата получения</label>
-          <input id="start" name="start" type="date" required>
+          <input class="form__control" id="start" name="start" type="date" required>
         </p>
-        <p>
+        <p class="form__row">
           <label for="days">Срок</label>
-          <select id="days" name="days">
+          <select class="form__control" id="days" name="days">
             <option value="7">7 дней</option>
             <option value="14" selected>14 дней</option>
             <option value="30">30 дней</option>
           </select>
         </p>
         <p>Формат получения:</p>
-        <p>
+        <p class="form__row form__row--inline">
           <input id="fmt-paper" name="format" type="radio" value="paper" checked>
           <label for="fmt-paper">Бумажная книга</label>
         </p>
-        <p>
+        <p class="form__row form__row--inline">
           <input id="fmt-ebook" name="format" type="radio" value="ebook">
           <label for="fmt-ebook">Электронная версия</label>
         </p>
-        <p>
+        <p class="form__row">
           <label for="note">Комментарий</label>
-          <textarea id="note" name="note" rows="4" cols="40"></textarea>
+          <textarea class="form__control" id="note" name="note" rows="4" cols="40"></textarea>
         </p>
       </fieldset>
 
-      <p>
+      <p class="form__row form__row--inline">
         <input id="agree" name="agree" type="checkbox" required>
         <label for="agree">Согласен с правилами пользования библиотекой</label>
       </p>
-      <p>
-        <button type="submit">Оформить</button>
-        <button type="reset">Очистить</button>
+      <p class="form__actions">
+        <button class="button" type="submit">Оформить</button>
+        <button class="button button--secondary" type="reset">Очистить</button>
       </p>
     </form>
 
-    <aside aria-labelledby="rules-title">
-      <h2 id="rules-title">Правила выдачи</h2>
+    <aside class="aside" aria-labelledby="rules-title">
+      <h2 class="section__title" id="rules-title">Правила выдачи</h2>
       <ol>
         <li>Одновременно можно взять не более трёх книг.</li>
         <li>Срок можно продлить один раз.</li>
@@ -87,13 +91,13 @@
       </ol>
     </aside>
   </main>
-  <footer>
+  <footer class="site-footer">
     <p>&copy; 2026 BookNest — учебный проект.</p>
-    <nav aria-label="Нижнее меню">
-      <ul>
-        <li><a href="index.html">Каталог</a></li>
-        <li><a href="book.html">О книге</a></li>
-        <li><a href="loan.html">Выдача</a></li>
+    <nav class="nav" aria-label="Нижнее меню">
+      <ul class="nav__list">
+        <li class="nav__item"><a class="nav__link" href="index.html">Каталог</a></li>
+        <li class="nav__item"><a class="nav__link" href="book.html">О книге</a></li>
+        <li class="nav__item"><a class="nav__link" href="loan.html">Выдача</a></li>
       </ul>
     </nav>
   </footer>

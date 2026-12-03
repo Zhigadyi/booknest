@@ -5,32 +5,36 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Каталог электронной библиотеки BookNest: поиск и подборки книг">
   <title>Каталог — BookNest</title>
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/base.css">
+  <link rel="stylesheet" href="styles/layout.css">
+  <link rel="stylesheet" href="styles/components.css">
 </head>
 <body>
-  <a href="#main">Перейти к содержимому</a>
-  <header>
-    <p><a href="index.html">BookNest</a></p>
-    <nav aria-label="Основное меню">
-      <ul>
-        <li><a href="index.html" aria-current="page">Каталог</a></li>
-        <li><a href="book.html">Книга</a></li>
-        <li><a href="loan.html">Оформление выдачи</a></li>
+  <a class="skip-link" href="#main">Перейти к содержимому</a>
+  <header class="site-header">
+    <p class="site-header__brand"><a href="index.html">BookNest</a></p>
+    <nav class="nav" aria-label="Основное меню">
+      <ul class="nav__list">
+        <li class="nav__item"><a class="nav__link" href="index.html" aria-current="page">Каталог</a></li>
+        <li class="nav__item"><a class="nav__link" href="book.html">Книга</a></li>
+        <li class="nav__item"><a class="nav__link" href="loan.html">Оформление выдачи</a></li>
       </ul>
     </nav>
   </header>
-  <main id="main">
+  <main class="page" id="main">
     <h1>Каталог книг</h1>
 
-    <section aria-labelledby="search-title">
-      <h2 id="search-title">Поиск и фильтры</h2>
-      <form action="index.html" method="get">
-        <p>
+    <section class="section" aria-labelledby="search-title">
+      <h2 class="section__title" id="search-title">Поиск и фильтры</h2>
+      <form class="form" action="index.html" method="get">
+        <p class="form__row">
           <label for="q">Название или автор</label>
-          <input id="q" name="q" type="search" placeholder="Например, Булгаков">
+          <input class="form__control" id="q" name="q" type="search" placeholder="Например, Булгаков">
         </p>
-        <p>
+        <p class="form__row">
           <label for="genre">Жанр</label>
-          <select id="genre" name="genre">
+          <select class="form__control" id="genre" name="genre">
             <option value="">Все жанры</option>
             <option value="novel">Роман</option>
             <option value="fantasy">Фантастика</option>
@@ -39,97 +43,100 @@
             <option value="poetry">Поэзия</option>
           </select>
         </p>
-        <fieldset>
-          <legend>Показывать</legend>
-          <p>
+        <fieldset class="form__group">
+          <legend class="form__legend">Показывать</legend>
+          <p class="form__row form__row--inline">
             <input id="only-free" name="free" type="checkbox" value="1">
             <label for="only-free">Только доступные сейчас</label>
           </p>
         </fieldset>
-        <p><button type="submit">Найти</button></p>
+        <p><button class="button" type="submit">Найти</button></p>
       </form>
     </section>
 
-    <section aria-labelledby="books-title">
-      <h2 id="books-title">Все книги</h2>
+    <section class="section" aria-labelledby="books-title">
+      <h2 class="section__title" id="books-title">Все книги</h2>
       <p>Найдено книг: 6</p>
 
-      <article>
-        <figure>
-          <img src="images/master-i-margarita.svg" alt="Обложка книги «Мастер и Маргарита»" width="200" height="300">
+      <div class="grid">
+
+      <article class="card">
+        <figure class="card__cover">
+          <img class="card__img" src="images/master-i-margarita.svg" alt="Обложка книги «Мастер и Маргарита»" width="200" height="300">
           <figcaption>Роман, 1967</figcaption>
         </figure>
-        <h3><a href="book.html">Мастер и Маргарита</a></h3>
-        <p>Михаил Булгаков</p>
+        <h3 class="card__title"><a href="book.html">Мастер и Маргарита</a></h3>
+        <p class="card__meta">Михаил Булгаков</p>
         <p>Статус: <strong>доступна</strong></p>
       </article>
 
-      <article>
-        <figure>
-          <img src="images/1984.svg" alt="Обложка книги «1984»" width="200" height="300">
+      <article class="card">
+        <figure class="card__cover">
+          <img class="card__img" src="images/1984.svg" alt="Обложка книги «1984»" width="200" height="300">
           <figcaption>Роман-антиутопия, 1949</figcaption>
         </figure>
-        <h3><a href="book.html">1984</a></h3>
-        <p>Джордж Оруэлл</p>
+        <h3 class="card__title"><a href="book.html">1984</a></h3>
+        <p class="card__meta">Джордж Оруэлл</p>
         <p>Статус: <strong>доступна</strong></p>
       </article>
 
-      <article>
-        <figure>
-          <img src="images/kratkaya-istoriya-vremeni.svg" alt="Обложка книги «Краткая история времени»" width="200" height="300">
+      <article class="card">
+        <figure class="card__cover">
+          <img class="card__img" src="images/kratkaya-istoriya-vremeni.svg" alt="Обложка книги «Краткая история времени»" width="200" height="300">
           <figcaption>Научпоп, 1988</figcaption>
         </figure>
-        <h3><a href="book.html">Краткая история времени</a></h3>
-        <p>Стивен Хокинг</p>
+        <h3 class="card__title"><a href="book.html">Краткая история времени</a></h3>
+        <p class="card__meta">Стивен Хокинг</p>
         <p>Статус: <strong>выдана</strong></p>
       </article>
 
-      <article>
-        <figure>
-          <img src="images/vostochny-ekspress.svg" alt="Обложка книги «Убийство в Восточном экспрессе»" width="200" height="300">
+      <article class="card">
+        <figure class="card__cover">
+          <img class="card__img" src="images/vostochny-ekspress.svg" alt="Обложка книги «Убийство в Восточном экспрессе»" width="200" height="300">
           <figcaption>Детектив, 1934</figcaption>
         </figure>
-        <h3><a href="book.html">Убийство в Восточном экспрессе</a></h3>
-        <p>Агата Кристи</p>
+        <h3 class="card__title"><a href="book.html">Убийство в Восточном экспрессе</a></h3>
+        <p class="card__meta">Агата Кристи</p>
         <p>Статус: <strong>доступна</strong></p>
       </article>
 
-      <article>
-        <figure>
-          <img src="images/dvenadtsat.svg" alt="Обложка книги «Двенадцать»" width="200" height="300">
+      <article class="card">
+        <figure class="card__cover">
+          <img class="card__img" src="images/dvenadtsat.svg" alt="Обложка книги «Двенадцать»" width="200" height="300">
           <figcaption>Поэма, 1918</figcaption>
         </figure>
-        <h3><a href="book.html">Двенадцать</a></h3>
-        <p>Александр Блок</p>
+        <h3 class="card__title"><a href="book.html">Двенадцать</a></h3>
+        <p class="card__meta">Александр Блок</p>
         <p>Статус: <strong>доступна</strong></p>
       </article>
 
-      <article>
-        <figure>
-          <img src="images/solyaris.svg" alt="Обложка книги «Солярис»" width="200" height="300">
+      <article class="card">
+        <figure class="card__cover">
+          <img class="card__img" src="images/solyaris.svg" alt="Обложка книги «Солярис»" width="200" height="300">
           <figcaption>Фантастика, 1961</figcaption>
         </figure>
-        <h3><a href="book.html">Солярис</a></h3>
-        <p>Станислав Лем</p>
+        <h3 class="card__title"><a href="book.html">Солярис</a></h3>
+        <p class="card__meta">Станислав Лем</p>
         <p>Статус: <strong>выдана</strong></p>
       </article>
+      </div>
     </section>
 
-    <aside aria-labelledby="new-title">
-      <h2 id="new-title">Новинки недели</h2>
+    <aside class="aside" aria-labelledby="new-title">
+      <h2 class="section__title" id="new-title">Новинки недели</h2>
       <ul>
         <li><a href="book.html">Солярис</a>, добавлено <time datetime="2026-09-01">1 сентября 2026</time></li>
         <li><a href="book.html">Двенадцать</a>, добавлено <time datetime="2026-08-28">28 августа 2026</time></li>
       </ul>
     </aside>
   </main>
-  <footer>
+  <footer class="site-footer">
     <p>&copy; 2026 BookNest — учебный проект.</p>
-    <nav aria-label="Нижнее меню">
-      <ul>
-        <li><a href="index.html">Каталог</a></li>
-        <li><a href="book.html">О книге</a></li>
-        <li><a href="loan.html">Выдача</a></li>
+    <nav class="nav" aria-label="Нижнее меню">
+      <ul class="nav__list">
+        <li class="nav__item"><a class="nav__link" href="index.html">Каталог</a></li>
+        <li class="nav__item"><a class="nav__link" href="book.html">О книге</a></li>
+        <li class="nav__item"><a class="nav__link" href="loan.html">Выдача</a></li>
       </ul>
     </nav>
   </footer>

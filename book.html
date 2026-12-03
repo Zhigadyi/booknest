@@ -5,20 +5,24 @@
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <meta name="description" content="Карточка книги «Мастер и Маргарита»: описание, сведения, отзывы">
   <title>Мастер и Маргарита — BookNest</title>
+  <link rel="stylesheet" href="styles/tokens.css">
+  <link rel="stylesheet" href="styles/base.css">
+  <link rel="stylesheet" href="styles/layout.css">
+  <link rel="stylesheet" href="styles/components.css">
 </head>
 <body>
-  <a href="#main">Перейти к содержимому</a>
-  <header>
-    <p><a href="index.html">BookNest</a></p>
-    <nav aria-label="Основное меню">
-      <ul>
-        <li><a href="index.html">Каталог</a></li>
-        <li><a href="book.html" aria-current="page">Книга</a></li>
-        <li><a href="loan.html">Оформление выдачи</a></li>
+  <a class="skip-link" href="#main">Перейти к содержимому</a>
+  <header class="site-header">
+    <p class="site-header__brand"><a href="index.html">BookNest</a></p>
+    <nav class="nav" aria-label="Основное меню">
+      <ul class="nav__list">
+        <li class="nav__item"><a class="nav__link" href="index.html">Каталог</a></li>
+        <li class="nav__item"><a class="nav__link" href="book.html" aria-current="page">Книга</a></li>
+        <li class="nav__item"><a class="nav__link" href="loan.html">Оформление выдачи</a></li>
       </ul>
     </nav>
   </header>
-  <main id="main">
+  <main class="page" id="main">
     <nav aria-label="Хлебные крошки">
       <ol>
         <li><a href="index.html">Каталог</a></li>
@@ -26,23 +30,24 @@
       </ol>
     </nav>
 
-    <article>
-      <h1>Мастер и Маргарита</h1>
+    <article class="book">
+      <h1 class="book__title">Мастер и Маргарита</h1>
 
-      <figure>
+      <figure class="book__cover">
         <img src="images/master-i-margarita.svg" alt="Обложка книги «Мастер и Маргарита»" width="200" height="300">
         <figcaption>Обложка издания</figcaption>
       </figure>
 
-      <section aria-labelledby="about-title">
-        <h2 id="about-title">О книге</h2>
+      <div class="book__body">
+      <section class="section" aria-labelledby="about-title">
+        <h2 class="section__title" id="about-title">О книге</h2>
         <p>Роман Михаила Булгакова, в котором события современной писателю Москвы переплетаются с историей Понтия Пилата и визитом таинственного профессора Воланда.</p>
         <p>Автор работал над текстом с <time datetime="1928">1928</time> по <time datetime="1940">1940</time> год, первая полная публикация состоялась в <time datetime="1967">1967</time> году.</p>
       </section>
 
-      <section aria-labelledby="facts-title">
-        <h2 id="facts-title">Сведения</h2>
-        <dl>
+      <section class="section" aria-labelledby="facts-title">
+        <h2 class="section__title" id="facts-title">Сведения</h2>
+        <dl class="book__facts">
           <dt>Автор</dt>
           <dd>Михаил Булгаков</dd>
           <dt>Жанр</dt>
@@ -57,16 +62,16 @@
         <p><a href="loan.html">Оформить выдачу</a></p>
       </section>
 
-      <section aria-labelledby="reviews-title">
-        <h2 id="reviews-title">Отзывы читателей</h2>
-        <article>
+      <section class="section" aria-labelledby="reviews-title">
+        <h2 class="section__title" id="reviews-title">Отзывы читателей</h2>
+        <article class="review">
           <h3>Книга, к которой хочется вернуться</h3>
           <p>Анна, <time datetime="2026-10-12">12 октября 2026</time></p>
           <blockquote>
             <p>Перечитываю каждый год и каждый раз нахожу новые детали.</p>
           </blockquote>
         </article>
-        <article>
+        <article class="review">
           <h3>Сложно, но стоит того</h3>
           <p>Игорь, <time datetime="2026-11-03">3 ноября 2026</time></p>
           <blockquote>
@@ -74,23 +79,24 @@
           </blockquote>
         </article>
       </section>
+      </div>
     </article>
 
-    <aside aria-labelledby="similar-title">
-      <h2 id="similar-title">Похожие книги</h2>
+    <aside class="aside" aria-labelledby="similar-title">
+      <h2 class="section__title" id="similar-title">Похожие книги</h2>
       <ul>
         <li><a href="index.html">1984</a>, Джордж Оруэлл</li>
         <li><a href="index.html">Солярис</a>, Станислав Лем</li>
       </ul>
     </aside>
   </main>
-  <footer>
+  <footer class="site-footer">
     <p>&copy; 2026 BookNest — учебный проект.</p>
-    <nav aria-label="Нижнее меню">
-      <ul>
-        <li><a href="index.html">Каталог</a></li>
-        <li><a href="book.html">О книге</a></li>
-        <li><a href="loan.html">Выдача</a></li>
+    <nav class="nav" aria-label="Нижнее меню">
+      <ul class="nav__list">
+        <li class="nav__item"><a class="nav__link" href="index.html">Каталог</a></li>
+        <li class="nav__item"><a class="nav__link" href="book.html">О книге</a></li>
+        <li class="nav__item"><a class="nav__link" href="loan.html">Выдача</a></li>
       </ul>
     </nav>
   </footer>

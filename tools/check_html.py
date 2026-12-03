@@ -49,7 +49,7 @@ for page in PAGES:
     for el in s.find_all(True):
         for a in BAD_ATTRS & set(el.attrs): err(page, f"презентационный атрибут {a} у <{el.name}>")
         if el.name in BAD_TAGS: err(page, f"устаревший/презентационный тег <{el.name}>")
-    if s.find("link", rel="stylesheet") or s.find("style"): err(page, "в ЛР 1 CSS подключать нельзя")
+    if s.find("style"): err(page, "встроенный <style> запрещён, CSS только в styles/*.css")
     for t in s.find_all("time"):
         if not t.get("datetime"): err(page, "time без datetime")
     for a in s.find_all("a", href=True):

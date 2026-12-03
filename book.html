@@ -1,0 +1,98 @@
+<!DOCTYPE html>
+<html lang="ru">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="description" content="Карточка книги «Мастер и Маргарита»: описание, сведения, отзывы">
+  <title>Мастер и Маргарита — BookNest</title>
+</head>
+<body>
+  <a href="#main">Перейти к содержимому</a>
+  <header>
+    <p><a href="index.html">BookNest</a></p>
+    <nav aria-label="Основное меню">
+      <ul>
+        <li><a href="index.html">Каталог</a></li>
+        <li><a href="book.html" aria-current="page">Книга</a></li>
+        <li><a href="loan.html">Оформление выдачи</a></li>
+      </ul>
+    </nav>
+  </header>
+  <main id="main">
+    <nav aria-label="Хлебные крошки">
+      <ol>
+        <li><a href="index.html">Каталог</a></li>
+        <li aria-current="page">Мастер и Маргарита</li>
+      </ol>
+    </nav>
+
+    <article>
+      <h1>Мастер и Маргарита</h1>
+
+      <figure>
+        <img src="images/master-i-margarita.svg" alt="Обложка книги «Мастер и Маргарита»" width="200" height="300">
+        <figcaption>Обложка издания</figcaption>
+      </figure>
+
+      <section aria-labelledby="about-title">
+        <h2 id="about-title">О книге</h2>
+        <p>Роман Михаила Булгакова, в котором события современной писателю Москвы переплетаются с историей Понтия Пилата и визитом таинственного профессора Воланда.</p>
+        <p>Автор работал над текстом с <time datetime="1928">1928</time> по <time datetime="1940">1940</time> год, первая полная публикация состоялась в <time datetime="1967">1967</time> году.</p>
+      </section>
+
+      <section aria-labelledby="facts-title">
+        <h2 id="facts-title">Сведения</h2>
+        <dl>
+          <dt>Автор</dt>
+          <dd>Михаил Булгаков</dd>
+          <dt>Жанр</dt>
+          <dd>Роман</dd>
+          <dt>Страниц</dt>
+          <dd>480</dd>
+          <dt>Язык</dt>
+          <dd>Русский</dd>
+          <dt>Статус</dt>
+          <dd>Доступна для выдачи</dd>
+        </dl>
+        <p><a href="loan.html">Оформить выдачу</a></p>
+      </section>
+
+      <section aria-labelledby="reviews-title">
+        <h2 id="reviews-title">Отзывы читателей</h2>
+        <article>
+          <h3>Книга, к которой хочется вернуться</h3>
+          <p>Анна, <time datetime="2026-10-12">12 октября 2026</time></p>
+          <blockquote>
+            <p>Перечитываю каждый год и каждый раз нахожу новые детали.</p>
+          </blockquote>
+        </article>
+        <article>
+          <h3>Сложно, но стоит того</h3>
+          <p>Игорь, <time datetime="2026-11-03">3 ноября 2026</time></p>
+          <blockquote>
+            <p>Две сюжетные линии сначала путают, но к финалу складываются в одно целое.</p>
+          </blockquote>
+        </article>
+      </section>
+    </article>
+
+    <aside aria-labelledby="similar-title">
+      <h2 id="similar-title">Похожие книги</h2>
+      <ul>
+        <li><a href="index.html">1984</a>, Джордж Оруэлл</li>
+        <li><a href="index.html">Солярис</a>, Станислав Лем</li>
+      </ul>
+    </aside>
+  </main>
+  <footer>
+    <p>&copy; 2026 BookNest — учебный проект.</p>
+    <nav aria-label="Нижнее меню">
+      <ul>
+        <li><a href="index.html">Каталог</a></li>
+        <li><a href="book.html">О книге</a></li>
+        <li><a href="loan.html">Выдача</a></li>
+      </ul>
+    </nav>
+  </footer>
+</body>
+</html>

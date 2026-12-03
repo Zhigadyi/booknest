@@ -1,0 +1,15 @@
+# секреты и окружение (с ЛР 9 это критично)
+.env
+.env.*
+!.env.example
+
+# редакторы и система
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
+
+# артефакты проверок
+node_modules/
+__pycache__/
+*.log

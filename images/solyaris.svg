@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 200 300" width="200" height="300">
+  <rect width="200" height="300" fill="#5b4a7a"/>
+  <rect width="14" height="300" fill="#000" opacity="0.18"/>
+  <rect x="30" y="40" width="140" height="2" fill="#fff" opacity="0.6"/>
+  <text x="100" y="120" fill="#fff" font-family="Georgia, serif" font-size="24" font-weight="bold" text-anchor="middle"><tspan x="100" dy="0">Солярис</tspan></text>
+  <rect x="30" y="250" width="140" height="2" fill="#fff" opacity="0.6"/>
+  <text x="100" y="278" fill="#fff" font-family="Arial, sans-serif" font-size="15" text-anchor="middle">С. Лем</text>
+</svg>

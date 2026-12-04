@@ -1,63 +1,52 @@
 import { test } from 'node:test';
 import assert from 'node:assert/strict';
-import { BOOKS, GENRES } from '../src/data/books.js';
+import { GENRES, SORTS } from '../src/config.js';
 import {
-  DEFAULT_FILTERS, filterBooks, hasActiveFilters, sanitizeSaved, selectBooks, sortBooks, toggleWish,
+  DEFAULT_FILTERS, errorMessage, hasActiveFilters, isValidQuery, sanitizeSaved, toggleWish, totalPages, viewStatus,
 } from '../src/lib/books.js';
 
-const sample = [
-  { id: 1, title: 'Ёлка', author: 'Иван Петров', year: 2000, genre: 'novel', rating: 4, available: true },
-  { id: 2, title: 'Арка', author: 'Пётр Иванов', year: 2020, genre: 'scifi', rating: 5, available: false },
-  { id: 3, title: 'Бор', author: 'Анна Лес', year: 2010, genre: 'novel', rating: 5, available: true },
-];
+const book = { id: 'OL1W', title: 'Дюна', author: 'Фрэнк Герберт', year: 1965, extra: 'лишнее' };
 
-test('данные: 40 книг, 5 жанров, уникальные id', () => {
-  assert.equal(BOOKS.length, 40);
-  assert.equal(GENRES.length, 5);
-  assert.equal(new Set(BOOKS.map((b) => b.id)).size, 40);
-  for (const book of BOOKS) assert.ok(GENRES.some((g) => g.id === book.genre), book.title);
+test('toggleWish: добавляет снимок книги, удаляет по id, не мутирует', () => {
+  const wish = Object.freeze([]);
+  const added = toggleWish(wish, book);
+  assert.deepEqual(added, [{ id: 'OL1W', title: 'Дюна', author: 'Фрэнк Герберт', year: 1965 }]);
+  assert.deepEqual(toggleWish(Object.freeze(added), book), []);
+  assert.deepEqual([...wish], []);
 });
 
-test('поиск: по названию и автору, без учёта регистра и ё/е', () => {
-  assert.deepEqual(filterBooks(sample, { ...DEFAULT_FILTERS, query: 'ЕЛКА' }).map((b) => b.id), [1]);
-  assert.deepEqual(filterBooks(sample, { ...DEFAULT_FILTERS, query: 'петр' }).map((b) => b.id), [1, 2]);
-  assert.deepEqual(filterBooks(sample, { ...DEFAULT_FILTERS, query: '   ' }).length, 3);
+test('viewStatus: всегда ровно одно из четырёх состояний', () => {
+  const base = { loading: false, error: null, books: [], query: 'dune' };
+  assert.equal(viewStatus({ ...base, loading: true, error: new Error('x'), books: [1] }), 'loading');
+  assert.equal(viewStatus({ ...base, error: new Error('x'), books: [1] }), 'error');
+  assert.equal(viewStatus({ ...base, books: [1] }), 'success');
+  assert.equal(viewStatus(base), 'empty');
+  assert.equal(viewStatus({ ...base, query: 'd', books: [1] }), 'empty');
 });
 
-test('фильтры работают в комбинации', () => {
-  const r = selectBooks(sample, { query: '', genre: 'novel', onlyAvailable: true, sort: 'rating' });
-  assert.deepEqual(r.map((b) => b.id), [3, 1]);
-  assert.deepEqual(selectBooks(sample, { query: 'арка', genre: 'novel', onlyAvailable: false, sort: 'title' }), []);
+test('errorMessage: разные тексты для сети, таймаута, 404, 4xx, 5xx', () => {
+  const titles = [
+    { kind: 'network' }, { kind: 'timeout' }, { kind: 'http', status: 404 }, { kind: 'http', status: 400 },
+    { kind: 'http', status: 503 }, { kind: 'parse' },
+  ].map((e) => errorMessage(e).title);
+  assert.equal(new Set(titles).size, titles.length);
 });
 
-test('сортировка: название, год, рейтинг', () => {
-  assert.deepEqual(sortBooks(sample, 'title').map((b) => b.id), [2, 3, 1]);
-  assert.deepEqual(sortBooks(sample, 'year').map((b) => b.id), [2, 3, 1]);
-  assert.deepEqual(sortBooks(sample, 'rating').map((b) => b.id), [2, 3, 1]);
-});
-
-test('функции lib не мутируют аргументы', () => {
-  const frozen = Object.freeze(sample.map((b) => Object.freeze({ ...b })));
-  const before = JSON.stringify(frozen);
-  sortBooks(frozen, 'year');
-  selectBooks(frozen, { ...DEFAULT_FILTERS, query: 'а' });
-  const wish = Object.freeze([1, 2]);
-  assert.deepEqual(toggleWish(wish, 3), [1, 2, 3]);
-  assert.deepEqual(toggleWish(wish, 1), [2]);
-  assert.equal(JSON.stringify(frozen), before);
-  assert.deepEqual([...wish], [1, 2]);
+test('totalPages и isValidQuery', () => {
+  assert.equal(totalPages(0), 1);
+  assert.equal(totalPages(20), 1);
+  assert.equal(totalPages(21), 2);
+  assert.equal(isValidQuery(' a '), false);
+  assert.equal(isValidQuery('ab'), true);
 });
 
 test('sanitizeSaved: мусор заменяется значениями по умолчанию', () => {
-  const clean = sanitizeSaved({ wishlist: [1, 1, 999, 'x'], query: 5, genre: 'zzz', sort: 'bad', onlyAvailable: 'yes' }, BOOKS, GENRES);
-  assert.deepEqual(clean, { wishlist: [1], ...DEFAULT_FILTERS });
-  for (const junk of [null, undefined, 42, 'str', [], { wishlist: 'no' }]) {
-    assert.deepEqual(sanitizeSaved(junk, BOOKS, GENRES).wishlist, []);
-  }
-  assert.equal(sanitizeSaved({ genre: 'poetry', sort: 'year' }, BOOKS, GENRES).genre, 'poetry');
+  const clean = sanitizeSaved({ wishlist: [{ id: 'OL1W', title: 5 }, { id: 'bad' }, { id: 'OL1W' }, 7, null], query: 5, genre: 'zzz', sort: 'bad', onlyAvailable: 'yes' }, GENRES, SORTS);
+  assert.deepEqual(clean, { wishlist: [{ id: 'OL1W', title: 'OL1W', author: '', year: null }], ...DEFAULT_FILTERS });
+  for (const junk of [null, undefined, 42, 'str', [], { wishlist: 'no' }]) assert.deepEqual(sanitizeSaved(junk, GENRES, SORTS).wishlist, []);
 });
 
 test('hasActiveFilters', () => {
   assert.equal(hasActiveFilters(DEFAULT_FILTERS), false);
-  assert.equal(hasActiveFilters({ ...DEFAULT_FILTERS, sort: 'year' }), true);
+  assert.equal(hasActiveFilters({ ...DEFAULT_FILTERS, sort: 'new' }), true);
 });

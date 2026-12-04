@@ -7,6 +7,7 @@
 | 1 | Семантический HTML5 | `lab-1/markup` |
 | 2 | Адаптивный CSS, токены | `lab-2/styles` |
 | 3 | JS-каталог с фильтрами | `lab-3/js-app` |
+| 4 | Интеграция с REST API (Open Library) | `lab-4/api` |
 
 ## Запуск
 ES-модули не работают при открытии файла двойным кликом — нужен http-сервер:
@@ -22,14 +23,16 @@ npm test                       # юнит-тесты lib/ (node:test)
 eslint .                       # линтер, конфиг eslint.config.js
 python3 tools/check_html.py    # требования ЛР 1
 python3 tools/check_css.py     # требования ЛР 2
-python3 tools/e2e_lab3.py      # браузерные сценарии ЛР 3 (нужен playwright)
+python3 tools/e2e_lab4.py      # браузерные сценарии ЛР 4 на моках (нужен playwright)
 ```
 
-## Структура ЛР 3
+## Структура (ЛР 3–4)
 ```
-src/data/books.js   40 книг, 5 жанров
-src/lib/books.js    чистые функции: фильтр, сортировка, toggleWish, sanitizeSaved
-src/storage.js      localStorage (try/catch)
-src/ui/render.js    единственная render(state, refs)
-src/main.js         state, события (форма — одно событие, клики — делегирование)
+src/config.js       URL API, лимиты, жанры, сортировки (одно место)
+src/api/client.js   fetch, ApiError, таймаут, отмена
+src/api/books.js    searchBooks, getBookDetails
+src/lib/            чистые функции и debounce (без DOM и сети)
+src/ui/             render(state) каталога, dom-хелперы
+src/main.js         state, события, load() с отменой
+src/book-page.js    страница деталей (book.html?id=OL…W)
 ```

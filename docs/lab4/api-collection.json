@@ -1,0 +1,86 @@
+{
+  "info": {
+    "name": "BookNest — Open Library",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json",
+    "description": "Три запроса ЛР 4. Файл составлен вручную, в песочнице запросы не выполнялись — прогоните их в Thunder Client / Postman и пересохраните коллекцию."
+  },
+  "item": [
+    {
+      "name": "Поиск книг",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "https://openlibrary.org/search.json?q=dune&page=1&limit=20&fields=key,title,author_name,first_publish_year,cover_i,ratings_average,has_fulltext",
+          "protocol": "https",
+          "host": [
+            "openlibrary",
+            "org"
+          ],
+          "path": [
+            "search.json"
+          ],
+          "query": [
+            {
+              "key": "q",
+              "value": "dune"
+            },
+            {
+              "key": "page",
+              "value": "1"
+            },
+            {
+              "key": "limit",
+              "value": "20"
+            },
+            {
+              "key": "fields",
+              "value": "key,title,author_name,first_publish_year,cover_i,ratings_average,has_fulltext"
+            }
+          ]
+        }
+      }
+    },
+    {
+      "name": "Детали произведения",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "https://openlibrary.org/works/OL893415W.json",
+          "protocol": "https",
+          "host": [
+            "openlibrary",
+            "org"
+          ],
+          "path": [
+            "works",
+            "OL893415W.json"
+          ],
+          "query": []
+        }
+      }
+    },
+    {
+      "name": "Рейтинг произведения",
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": {
+          "raw": "https://openlibrary.org/works/OL893415W/ratings.json",
+          "protocol": "https",
+          "host": [
+            "openlibrary",
+            "org"
+          ],
+          "path": [
+            "works",
+            "OL893415W",
+            "ratings.json"
+          ],
+          "query": []
+        }
+      }
+    }
+  ]
+}

@@ -7,7 +7,9 @@ export default [
       sourceType: 'module',
       globals: {
         document: 'readonly', localStorage: 'readonly', window: 'readonly',
-        console: 'readonly', process: 'readonly', URL: 'readonly',
+        console: 'readonly', process: 'readonly', URL: 'readonly', location: 'readonly',
+        fetch: 'readonly', AbortController: 'readonly', URLSearchParams: 'readonly', DOMException: 'readonly',
+        setTimeout: 'readonly', clearTimeout: 'readonly', globalThis: 'readonly', Option: 'readonly', Response: 'readonly',
       },
     },
     rules: {
@@ -20,10 +22,16 @@ export default [
     },
   },
   {
+    // fetch разрешён только в слое API
+    files: ['src/**/*.js'],
+    ignores: ['src/api/**'],
+    rules: { 'no-restricted-globals': ['error', 'fetch', 'XMLHttpRequest'] },
+  },
+  {
     // lib/ не знает о DOM и хранилище
     files: ['src/lib/**/*.js'],
     rules: {
-      'no-restricted-globals': ['error', 'document', 'window', 'localStorage'],
+      'no-restricted-globals': ['error', 'document', 'window', 'localStorage', 'fetch'],
     },
   },
   {

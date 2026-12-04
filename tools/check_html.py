@@ -21,7 +21,8 @@ for page in PAGES:
     if not s.find("meta", charset=True): err(page, "нет meta charset")
     if not s.find("meta", attrs={"name": "viewport"}): err(page, "нет meta viewport")
     if not s.title or not s.title.get_text(strip=True): err(page, "нет <title>")
-    if len(s.find_all("h1")) != 1: err(page, "должен быть ровно один h1")
+    dynamic = s.find(attrs={"data-ref": "content"}) is not None  # содержимое строит JS
+    if not dynamic and len(s.find_all("h1")) != 1: err(page, "должен быть ровно один h1")
     # иерархия заголовков без пропусков
     prev = 0
     for h in s.find_all(re.compile(r"^h[1-6]$")):
@@ -64,6 +65,7 @@ for page in PAGES:
 
 # обязательные семантические элементы на всём сайте
 alltext = "".join((ROOT / p).read_text(encoding="utf-8") for p in PAGES)
+alltext += "".join(f.read_text(encoding="utf-8").replace("el('", "<").replace("el(\"", "<") for f in (ROOT / "src").rglob("*.js"))
 for tag in ["article", "section", "aside", "figure", "figcaption", "time", "dl", "form", "fieldset", "legend"]:
     if f"<{tag}" not in alltext: errors.append(f"нигде не использован <{tag}>")
 

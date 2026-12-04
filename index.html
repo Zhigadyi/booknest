@@ -19,6 +19,7 @@
         <li class="nav__item"><a class="nav__link" href="index.html" aria-current="page">Каталог</a></li>
         <li class="nav__item"><a class="nav__link" href="book.html">Книга</a></li>
         <li class="nav__item"><a class="nav__link" href="loan.html">Оформление выдачи</a></li>
+        <li class="nav__item"><a class="nav__link" href="#wishlist">Мой список <span class="nav__badge" data-ref="wish-count">0</span></a></li>
       </ul>
     </nav>
   </header>
@@ -27,108 +28,46 @@
 
     <section class="section" aria-labelledby="search-title">
       <h2 class="section__title" id="search-title">Поиск и фильтры</h2>
-      <form class="form" action="index.html" method="get">
+      <form class="form form--filters" action="index.html" method="get" data-ref="filters">
         <p class="form__row">
           <label for="q">Название или автор</label>
-          <input class="form__control" id="q" name="q" type="search" placeholder="Например, Булгаков">
+          <input class="form__control" id="q" name="q" type="search" placeholder="Например, Булгаков" autocomplete="off" data-ref="query">
         </p>
         <p class="form__row">
           <label for="genre">Жанр</label>
-          <select class="form__control" id="genre" name="genre">
+          <select class="form__control" id="genre" name="genre" data-ref="genre">
             <option value="">Все жанры</option>
-            <option value="novel">Роман</option>
-            <option value="fantasy">Фантастика</option>
-            <option value="science">Научпоп</option>
-            <option value="detective">Детектив</option>
-            <option value="poetry">Поэзия</option>
           </select>
         </p>
-        <fieldset class="form__group">
-          <legend class="form__legend">Показывать</legend>
-          <p class="form__row form__row--inline">
-            <input id="only-free" name="free" type="checkbox" value="1">
-            <label for="only-free">Только доступные сейчас</label>
-          </p>
-        </fieldset>
-        <p><button class="button" type="submit">Найти</button></p>
+        <p class="form__row">
+          <label for="sort">Сортировка</label>
+          <select class="form__control" id="sort" name="sort" data-ref="sort">
+            <option value="title">По названию (А–Я)</option>
+            <option value="year">По году (новые сначала)</option>
+            <option value="rating">По рейтингу</option>
+          </select>
+        </p>
+        <p class="form__row form__row--inline">
+          <input id="only-free" name="free" type="checkbox" value="1" data-ref="only-available">
+          <label for="only-free">Только доступные сейчас</label>
+        </p>
+        <p class="form__actions">
+          <button class="button button--secondary" type="button" data-action="reset" data-ref="reset">Сбросить фильтры</button>
+        </p>
       </form>
     </section>
 
     <section class="section" aria-labelledby="books-title">
       <h2 class="section__title" id="books-title">Все книги</h2>
-      <p>Найдено книг: 6</p>
-
-      <div class="grid">
-
-      <article class="card">
-        <figure class="card__cover">
-          <img class="card__img" src="images/master-i-margarita.svg" alt="Обложка книги «Мастер и Маргарита»" width="200" height="300">
-          <figcaption>Роман, 1967</figcaption>
-        </figure>
-        <h3 class="card__title"><a href="book.html">Мастер и Маргарита</a></h3>
-        <p class="card__meta">Михаил Булгаков</p>
-        <p>Статус: <strong>доступна</strong></p>
-      </article>
-
-      <article class="card">
-        <figure class="card__cover">
-          <img class="card__img" src="images/1984.svg" alt="Обложка книги «1984»" width="200" height="300">
-          <figcaption>Роман-антиутопия, 1949</figcaption>
-        </figure>
-        <h3 class="card__title"><a href="book.html">1984</a></h3>
-        <p class="card__meta">Джордж Оруэлл</p>
-        <p>Статус: <strong>доступна</strong></p>
-      </article>
-
-      <article class="card">
-        <figure class="card__cover">
-          <img class="card__img" src="images/kratkaya-istoriya-vremeni.svg" alt="Обложка книги «Краткая история времени»" width="200" height="300">
-          <figcaption>Научпоп, 1988</figcaption>
-        </figure>
-        <h3 class="card__title"><a href="book.html">Краткая история времени</a></h3>
-        <p class="card__meta">Стивен Хокинг</p>
-        <p>Статус: <strong>выдана</strong></p>
-      </article>
-
-      <article class="card">
-        <figure class="card__cover">
-          <img class="card__img" src="images/vostochny-ekspress.svg" alt="Обложка книги «Убийство в Восточном экспрессе»" width="200" height="300">
-          <figcaption>Детектив, 1934</figcaption>
-        </figure>
-        <h3 class="card__title"><a href="book.html">Убийство в Восточном экспрессе</a></h3>
-        <p class="card__meta">Агата Кристи</p>
-        <p>Статус: <strong>доступна</strong></p>
-      </article>
-
-      <article class="card">
-        <figure class="card__cover">
-          <img class="card__img" src="images/dvenadtsat.svg" alt="Обложка книги «Двенадцать»" width="200" height="300">
-          <figcaption>Поэма, 1918</figcaption>
-        </figure>
-        <h3 class="card__title"><a href="book.html">Двенадцать</a></h3>
-        <p class="card__meta">Александр Блок</p>
-        <p>Статус: <strong>доступна</strong></p>
-      </article>
-
-      <article class="card">
-        <figure class="card__cover">
-          <img class="card__img" src="images/solyaris.svg" alt="Обложка книги «Солярис»" width="200" height="300">
-          <figcaption>Фантастика, 1961</figcaption>
-        </figure>
-        <h3 class="card__title"><a href="book.html">Солярис</a></h3>
-        <p class="card__meta">Станислав Лем</p>
-        <p>Статус: <strong>выдана</strong></p>
-      </article>
-      </div>
+      <p aria-live="polite" data-ref="count">Загрузка…</p>
+      <div class="grid" data-ref="results"></div>
     </section>
 
-    <aside class="aside" aria-labelledby="new-title">
-      <h2 class="section__title" id="new-title">Новинки недели</h2>
-      <ul>
-        <li><a href="book.html">Солярис</a>, добавлено <time datetime="2026-09-01">1 сентября 2026</time></li>
-        <li><a href="book.html">Двенадцать</a>, добавлено <time datetime="2026-08-28">28 августа 2026</time></li>
-      </ul>
-    </aside>
+    <section class="section" aria-labelledby="wishlist-title" id="wishlist">
+      <h2 class="section__title" id="wishlist-title">Мой список</h2>
+      <p data-ref="wish-empty">Список пуст. Нажмите «Хочу прочитать» на карточке книги.</p>
+      <ul class="wishlist" data-ref="wish-list" hidden></ul>
+    </section>
   </main>
   <footer class="site-footer">
     <p>&copy; 2026 BookNest — учебный проект.</p>
@@ -140,5 +79,6 @@
       </ul>
     </nav>
   </footer>
+  <script type="module" src="src/main.js"></script>
 </body>
 </html>

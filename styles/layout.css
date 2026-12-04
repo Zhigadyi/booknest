@@ -78,4 +78,9 @@
   .page {
     padding: var(--space-5) var(--space-4);
   }
+
+  .form--filters {
+    grid-template-columns: repeat(auto-fit, minmax(12rem, 1fr));
+    align-items: end;
+  }
 }

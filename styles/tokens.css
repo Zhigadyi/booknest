@@ -11,6 +11,12 @@
   --color-border: #d6d0c3;
   --color-accent: #b4562b;
   --color-focus: #1a5fd0;
+  --color-on-cover: #ffffff;
+  --cover-novel: #35513e;
+  --cover-scifi: #5b4a7a;
+  --cover-science: #a9752f;
+  --cover-detective: #af3b2c;
+  --cover-poetry: #2c4a5e;
 
   /* отступы */
   --space-1: 0.25rem;

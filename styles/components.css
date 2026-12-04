@@ -32,13 +32,6 @@
   box-shadow: var(--shadow);
 }
 
-.card__cover {
-  display: grid;
-  gap: var(--space-1);
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
-}
-
 .card__img {
   width: 100%;
   border-radius: var(--radius);
@@ -161,4 +154,98 @@
 
 .button--secondary:hover {
   background: var(--color-surface);
+}
+
+/* обложка-заглушка: цвет задаёт жанр */
+.card__cover {
+  display: grid;
+  place-items: center;
+  aspect-ratio: 2 / 3;
+  padding: var(--space-3);
+  border-radius: var(--radius);
+  background: var(--color-primary);
+  color: var(--color-on-cover);
+  font-family: var(--font-heading);
+  font-weight: 700;
+  text-align: center;
+}
+
+.card__cover--novel { background: var(--cover-novel); }
+.card__cover--scifi { background: var(--cover-scifi); }
+.card__cover--science { background: var(--cover-science); }
+.card__cover--detective { background: var(--cover-detective); }
+.card__cover--poetry { background: var(--cover-poetry); }
+
+.card__title {
+  overflow-wrap: anywhere;
+}
+
+.card__status {
+  font-weight: 700;
+}
+
+.card__status--off {
+  color: var(--color-accent);
+}
+
+/* счётчик в шапке */
+.nav__badge {
+  display: inline-block;
+  min-width: 1.5rem;
+  padding-inline: var(--space-1);
+  background: var(--color-accent);
+  color: var(--color-bg);
+  border-radius: var(--radius);
+  font-size: var(--font-size-sm);
+  text-align: center;
+}
+
+/* пустое состояние */
+.empty {
+  grid-column: 1 / -1;
+  display: grid;
+  justify-items: start;
+  gap: var(--space-2);
+  padding: var(--space-4);
+  border: 2px dashed var(--color-border);
+  border-radius: var(--radius);
+}
+
+.empty__title {
+  font-family: var(--font-heading);
+  font-size: var(--font-size-lg);
+}
+
+.empty__hint {
+  color: var(--color-text-muted);
+}
+
+/* список желаемого */
+.wishlist {
+  display: grid;
+  gap: var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.wishlist__item {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--space-2) var(--space-3);
+  padding: var(--space-2) var(--space-3);
+  background: var(--color-surface);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+}
+
+.button[aria-pressed="true"] {
+  background: var(--color-primary);
+  color: var(--color-on-primary);
+}
+
+.button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }

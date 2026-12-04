@@ -31,13 +31,11 @@
       <form class="form form--filters" action="index.html" method="get" data-ref="filters">
         <p class="form__row">
           <label for="q">Название или автор</label>
-          <input class="form__control" id="q" name="q" type="search" placeholder="Например, Булгаков" autocomplete="off" data-ref="query">
+          <input class="form__control" id="q" name="q" type="search" placeholder="Например, Bulgakov или Dune" autocomplete="off" data-ref="query">
         </p>
         <p class="form__row">
           <label for="genre">Жанр</label>
-          <select class="form__control" id="genre" name="genre" data-ref="genre">
-            <option value="">Все жанры</option>
-          </select>
+          <select class="form__control" id="genre" name="genre" data-ref="genre"></select>
         </p>
         <p class="form__row">
           <label for="sort">Сортировка</label>
@@ -49,7 +47,7 @@
         </p>
         <p class="form__row form__row--inline">
           <input id="only-free" name="free" type="checkbox" value="1" data-ref="only-available">
-          <label for="only-free">Только доступные сейчас</label>
+          <label for="only-free">Только с полным текстом</label>
         </p>
         <p class="form__actions">
           <button class="button button--secondary" type="button" data-action="reset" data-ref="reset">Сбросить фильтры</button>
@@ -59,8 +57,8 @@
 
     <section class="section" aria-labelledby="books-title">
       <h2 class="section__title" id="books-title">Все книги</h2>
-      <p aria-live="polite" data-ref="count">Загрузка…</p>
-      <div class="grid" data-ref="results"></div>
+      <p aria-live="polite" data-ref="count"></p>
+      <div data-ref="results"></div>
     </section>
 
     <section class="section" aria-labelledby="wishlist-title" id="wishlist">

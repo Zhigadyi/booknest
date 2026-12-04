@@ -1,4 +1,4 @@
-const KEY = 'booknest:v1';
+const KEY = 'booknest:v2';
 
 export function loadSaved() {
   try {

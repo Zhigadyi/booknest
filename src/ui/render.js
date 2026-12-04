@@ -1,80 +1,88 @@
-import { BOOKS, GENRES } from '../data/books.js';
-import { hasActiveFilters, selectBooks, wishedBooks } from '../lib/books.js';
-
-const genreLabel = (id) => GENRES.find((genre) => genre.id === id)?.label ?? id;
-
-// Помощник: создаёт элемент, текст — только через textContent
-function el(tag, className, text) {
-  const node = document.createElement(tag);
-  if (className) node.className = className;
-  if (text !== undefined) node.textContent = text;
-  return node;
-}
+import { coverUrl } from '../api/books.js';
+import { errorMessage, hasActiveFilters, isValidQuery, isWished, totalPages, viewStatus } from '../lib/books.js';
+import { button, cover, el, panel } from './dom.js';
 
 function bookCard(book, wished) {
   const card = el('article', 'card');
-  card.dataset.id = String(book.id);
+  card.dataset.id = book.id;
+  card.append(cover(coverUrl(book.cover), book.title, 'card__cover'));
 
-  const cover = el('div', `card__cover card__cover--${book.genre}`);
-  cover.append(el('span', 'card__cover-title', book.title));
-  const title = el('h3', 'card__title', book.title);
-  const meta = el('p', 'card__meta', `${book.author}, ${book.year}`);
-  const info = el('p', 'card__meta', `${genreLabel(book.genre)} · ★ ${book.rating.toFixed(1)}`);
-  const status = el('p', book.available ? 'card__status' : 'card__status card__status--off', book.available ? 'Доступна' : 'Выдана');
+  const title = el('h3', 'card__title');
+  const link = el('a', '', book.title);
+  link.href = `book.html?id=${encodeURIComponent(book.id)}`;
+  title.append(link);
 
-  const button = el('button', 'button button--secondary', wished ? 'В списке' : 'Хочу прочитать');
-  button.type = 'button';
-  button.dataset.action = 'toggle-wish';
-  button.setAttribute('aria-pressed', String(wished));
-  button.setAttribute('aria-label', `${wished ? 'Убрать из списка' : 'Добавить в список'}: ${book.title}`);
+  const meta = [book.author, book.year].filter(Boolean).join(', ');
+  const extra = [book.rating ? `★ ${book.rating.toFixed(1)}` : '', book.fulltext ? 'Полный текст' : ''].filter(Boolean).join(' · ');
+  const toggle = button(wished ? 'В списке' : 'Хочу прочитать', 'toggle-wish', 'button button--secondary');
+  toggle.setAttribute('aria-pressed', String(wished));
+  toggle.setAttribute('aria-label', `${wished ? 'Убрать из списка' : 'Добавить в список'}: ${book.title}`);
 
-  card.append(cover, title, meta, info, status, button);
+  card.append(title, el('p', 'card__meta', meta), ...(extra ? [el('p', 'card__meta', extra)] : []), toggle);
   return card;
+}
+
+function pager(state) {
+  const pages = totalPages(state.total);
+  const nav = el('nav', 'pager');
+  nav.setAttribute('aria-label', 'Страницы результатов');
+  const prev = button('← Назад', 'prev', 'button button--secondary');
+  prev.disabled = state.page <= 1;
+  const next = button('Вперёд →', 'next', 'button button--secondary');
+  next.disabled = state.page >= pages;
+  nav.append(prev, el('span', 'pager__info', `Страница ${state.page} из ${pages}`), next);
+  return nav;
 }
 
 function wishItem(book) {
   const item = el('li', 'wishlist__item');
-  item.dataset.id = String(book.id);
-  const text = el('span', 'wishlist__text', `${book.title} — ${book.author}`);
-  const button = el('button', 'button button--secondary', 'Удалить');
-  button.type = 'button';
-  button.dataset.action = 'remove-wish';
-  button.setAttribute('aria-label', `Удалить из списка: ${book.title}`);
-  item.append(text, button);
+  item.dataset.id = book.id;
+  const link = el('a', 'wishlist__text', [book.title, book.author].filter(Boolean).join(' — '));
+  link.href = `book.html?id=${encodeURIComponent(book.id)}`;
+  const remove = button('Удалить', 'remove-wish', 'button button--secondary');
+  remove.setAttribute('aria-label', `Удалить из списка: ${book.title}`);
+  item.append(link, remove);
   return item;
 }
 
-function emptyState(state) {
-  const box = el('div', 'empty');
-  box.append(el('p', 'empty__title', 'Ничего не найдено'));
-  box.append(el('p', 'empty__hint', 'Попробуйте изменить запрос, выбрать другой жанр или снять фильтр «только доступные».'));
-  if (hasActiveFilters(state)) {
-    const reset = el('button', 'button', 'Сбросить фильтры');
-    reset.type = 'button';
-    reset.dataset.action = 'reset';
-    box.append(reset);
+// Ровно один блок на экране: загрузка | успех | пусто | ошибка
+function resultsView(state, status) {
+  if (status === 'loading') return [panel('status', 'Загрузка…', 'Ищем книги в Open Library')];
+  if (status === 'error') {
+    const { title, hint } = errorMessage(state.error);
+    const box = panel('alert', title, hint);
+    box.append(button('Повторить', 'retry'));
+    return [box];
   }
-  return box;
+  if (status === 'success') {
+    const wished = (id) => isWished(state.wishlist, id);
+    const grid = el('div', 'grid');
+    grid.append(...state.books.map((book) => bookCard(book, wished(book.id))));
+    return [grid, pager(state)];
+  }
+  if (!isValidQuery(state.query)) return [panel('status', 'Начните поиск', 'Введите название или автора — минимум 2 символа.')];
+  const box = panel('status', 'Ничего не найдено', 'Попробуйте другой запрос, другой жанр или снимите «только с полным текстом».');
+  if (hasActiveFilters(state)) box.append(button('Сбросить фильтры', 'reset'));
+  return [box];
 }
 
-// Единственная функция, которая меняет DOM: интерфейс = f(state)
+// Единственная функция, которая меняет DOM страницы каталога: интерфейс = f(state)
 export function render(state, refs) {
-  const wished = new Set(state.wishlist);
-  const found = selectBooks(BOOKS, state);
+  const status = viewStatus(state);
 
-  // поля формы синхронизируем, только если значение отличается (иначе пропадёт каретка)
   if (refs.query.value !== state.query) refs.query.value = state.query;
   refs.genre.value = state.genre;
   refs.onlyAvailable.checked = state.onlyAvailable;
   refs.sort.value = state.sort;
   refs.reset.disabled = !hasActiveFilters(state);
 
-  refs.count.textContent = `Найдено книг: ${found.length} из ${BOOKS.length}`;
-  refs.results.replaceChildren(...(found.length ? found.map((book) => bookCard(book, wished.has(book.id))) : [emptyState(state)]));
+  refs.results.dataset.status = status;
+  refs.results.setAttribute('aria-busy', String(status === 'loading'));
+  refs.results.replaceChildren(...resultsView(state, status));
+  refs.count.textContent = status === 'success' ? `Найдено книг: ${state.total}` : '';
 
-  const list = wishedBooks(BOOKS, state.wishlist);
-  refs.wishCount.textContent = String(list.length);
-  refs.wishEmpty.hidden = list.length > 0;
-  refs.wishList.hidden = list.length === 0;
-  refs.wishList.replaceChildren(...list.map(wishItem));
+  refs.wishCount.textContent = String(state.wishlist.length);
+  refs.wishEmpty.hidden = state.wishlist.length > 0;
+  refs.wishList.hidden = state.wishlist.length === 0;
+  refs.wishList.replaceChildren(...state.wishlist.map(wishItem));
 }

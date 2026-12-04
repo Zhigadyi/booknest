@@ -44,11 +44,7 @@
 
 /* book */
 .book__cover {
-  display: grid;
-  gap: var(--space-1);
   max-width: 12rem;
-  font-size: var(--font-size-sm);
-  color: var(--color-text-muted);
 }
 
 .book__facts {
@@ -156,25 +152,31 @@
   background: var(--color-surface);
 }
 
-/* обложка-заглушка: цвет задаёт жанр */
-.card__cover {
+/* обложка: картинка или заглушка с названием */
+.card__cover,
+.book__cover {
   display: grid;
   place-items: center;
   aspect-ratio: 2 / 3;
-  padding: var(--space-3);
+  overflow: hidden;
   border-radius: var(--radius);
+  background: var(--color-border);
+}
+
+.cover__img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.cover--empty {
+  padding: var(--space-3);
   background: var(--color-primary);
   color: var(--color-on-cover);
   font-family: var(--font-heading);
   font-weight: 700;
   text-align: center;
 }
-
-.card__cover--novel { background: var(--cover-novel); }
-.card__cover--scifi { background: var(--cover-scifi); }
-.card__cover--science { background: var(--cover-science); }
-.card__cover--detective { background: var(--cover-detective); }
-.card__cover--poetry { background: var(--cover-poetry); }
 
 .card__title {
   overflow-wrap: anywhere;
@@ -248,4 +250,28 @@
 .button:disabled {
   opacity: 0.5;
   cursor: not-allowed;
+}
+
+.pager {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: center;
+  gap: var(--space-3);
+  margin-top: var(--space-4);
+}
+
+.tags {
+  display: flex;
+  flex-wrap: wrap;
+  gap: var(--space-2);
+  padding: 0;
+  list-style: none;
+}
+
+.tags__item {
+  padding: var(--space-1) var(--space-2);
+  border: 1px solid var(--color-border);
+  border-radius: var(--radius);
+  font-size: var(--font-size-sm);
 }

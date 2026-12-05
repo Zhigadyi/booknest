@@ -5,7 +5,7 @@ import { FiltersPanel } from './components/FiltersPanel';
 import { Header } from './components/Header';
 import { ResultsView } from './components/ResultsView';
 import { WishlistPanel } from './components/WishlistPanel';
-import { useBookSearch } from './hooks/useBookSearch';
+import { useBooks } from './hooks/useBooks';
 import { useDebouncedValue } from './hooks/useDebouncedValue';
 import { DEFAULT_FILTERS, hasActiveFilters, toggleWish, totalPages, viewStatus } from './lib/books';
 import { loadSaved, saveState } from './lib/storage';
@@ -21,7 +21,7 @@ export function App() {
   const resultsRef = useRef<HTMLDivElement>(null);
 
   const debouncedQuery = useDebouncedValue(filters.query, DEBOUNCE_MS);
-  const search = useBookSearch({ ...filters, query: debouncedQuery, page });
+  const search = useBooks({ ...filters, query: debouncedQuery, page });
 
   useEffect(() => {
     saveState({ wishlist, filters });

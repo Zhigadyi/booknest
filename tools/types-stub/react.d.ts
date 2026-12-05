@@ -8,6 +8,10 @@ declare module 'react' {
   export interface RefObject<T> { current: T | null }
   export function useState<S>(init: S | (() => S)): [S, (v: S | ((prev: S) => S)) => void];
   export function useEffect(effect: () => void | (() => void), deps?: readonly unknown[]): void;
+  export interface Context<T> { Provider: (props: { value: T; children?: ReactNode }) => ReactElement }
+  export function createContext<T>(defaultValue: T): Context<T>;
+  export function useContext<T>(ctx: Context<T>): T;
+  export function useCallback<F extends (...args: never[]) => unknown>(fn: F, deps: readonly unknown[]): F;
   export function useMemo<T>(factory: () => T, deps: readonly unknown[]): T;
   export function useRef<T>(initial: T | null): RefObject<T>;
   export const StrictMode: (props: { children?: ReactNode }) => ReactElement;

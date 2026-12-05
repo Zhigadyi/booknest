@@ -8,6 +8,7 @@
 | 2 | Адаптивный CSS, токены | `lab-2/styles` |
 | 3 | JS-каталог с фильтрами | `lab-3/js-app` |
 | 4 | Интеграция с REST API (Open Library) | `lab-4/api` |
+| 5 | React + Vite + TypeScript (`client/`) | `lab-5/react` |
 
 ## Запуск
 ES-модули не работают при открытии файла двойным кликом — нужен http-сервер:

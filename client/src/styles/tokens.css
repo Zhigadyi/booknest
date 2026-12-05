@@ -1,0 +1,54 @@
+/* Дизайн-токены: единственное место, где живут «сырые» значения */
+:root {
+  /* цвета (светлая тема) */
+  --color-bg: #f7f4ee;
+  --color-surface: #ffffff;
+  --color-text: #1f2a24;
+  --color-text-muted: #55625a;
+  --color-primary: #2f5d46;
+  --color-primary-hover: #234535;
+  --color-on-primary: #ffffff;
+  --color-border: #d6d0c3;
+  --color-accent: #b4562b;
+  --color-focus: #1a5fd0;
+  --color-on-cover: #ffffff;
+
+  /* отступы */
+  --space-1: 0.25rem;
+  --space-2: 0.5rem;
+  --space-3: 1rem;
+  --space-4: 1.5rem;
+  --space-5: 2.5rem;
+
+  /* типографика */
+  --font-body: system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+  --font-heading: Georgia, "Times New Roman", serif;
+  --font-size-sm: 0.875rem;
+  --font-size-md: 1rem;
+  --font-size-lg: 1.25rem;
+  --font-size-xl: 1.75rem;
+  --line-height: 1.55;
+
+  /* прочее */
+  --radius: 0.5rem;
+  --shadow: 0 1px 3px rgb(0 0 0 / 12%);
+  --container: 72rem;
+  --duration: 150ms;
+}
+
+/* тёмная тема переопределяет только цвета и тень */
+@media (prefers-color-scheme: dark) {
+  :root {
+    --color-bg: #151b17;
+    --color-surface: #1f2822;
+    --color-text: #eceee8;
+    --color-text-muted: #aab5ac;
+    --color-primary: #7fc19c;
+    --color-primary-hover: #9bd3b3;
+    --color-on-primary: #10201a;
+    --color-border: #394640;
+    --color-accent: #e3935f;
+    --color-focus: #8fb8ff;
+    --shadow: 0 1px 3px rgb(0 0 0 / 50%);
+  }
+}

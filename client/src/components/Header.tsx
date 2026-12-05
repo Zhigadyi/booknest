@@ -1,3 +1,4 @@
+import { AccountBar } from './AccountBar';
 import { Badge } from './Badge';
 
 interface HeaderProps {
@@ -22,6 +23,7 @@ export function Header({ wishCount }: HeaderProps) {
           </li>
         </ul>
       </nav>
+      <AccountBar />
     </header>
   );
 }

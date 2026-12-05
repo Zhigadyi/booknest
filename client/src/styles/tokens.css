@@ -36,9 +36,10 @@
   --duration: 150ms;
 }
 
-/* тёмная тема переопределяет только цвета и тень */
+/* Тёмная тема. Значения продублированы дважды: CSS не позволяет разделить набор свойств
+   между @media и атрибутом. Явный выбор пользователя (data-theme) сильнее системной темы. */
 @media (prefers-color-scheme: dark) {
-  :root {
+  :root:not([data-theme='light']) {
     --color-bg: #151b17;
     --color-surface: #1f2822;
     --color-text: #eceee8;
@@ -51,4 +52,18 @@
     --color-focus: #8fb8ff;
     --shadow: 0 1px 3px rgb(0 0 0 / 50%);
   }
+}
+
+:root[data-theme='dark'] {
+  --color-bg: #151b17;
+  --color-surface: #1f2822;
+  --color-text: #eceee8;
+  --color-text-muted: #aab5ac;
+  --color-primary: #7fc19c;
+  --color-primary-hover: #9bd3b3;
+  --color-on-primary: #10201a;
+  --color-border: #394640;
+  --color-accent: #e3935f;
+  --color-focus: #8fb8ff;
+  --shadow: 0 1px 3px rgb(0 0 0 / 50%);
 }

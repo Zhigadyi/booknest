@@ -18,6 +18,9 @@ export const isAbortError = (error: unknown): boolean => error instanceof Error 
 
 type Params = Record<string, string | number | undefined>;
 
+// Заголовки для всех запросов — добавляются здесь и больше нигде (например, Authorization в ЛР 9)
+const DEFAULT_HEADERS: Record<string, string> = { Accept: 'application/json' };
+
 export function buildUrl(path: string, params: Params = {}, base: string = API_BASE): URL {
   const url = new URL(base.replace(/\/+$/, '') + path);
   const query = new URLSearchParams();
@@ -46,7 +49,7 @@ export async function request(path: string, { params, signal, timeout = TIMEOUT_
   else signal?.addEventListener('abort', onOuterAbort, { once: true });
 
   try {
-    const response = await fetch(buildUrl(path, params), { signal: inner.signal });
+    const response = await fetch(buildUrl(path, params), { signal: inner.signal, headers: DEFAULT_HEADERS });
     // fetch не бросает исключение на 404/500 — проверяем сами
     if (!response.ok) throw new ApiError(`HTTP ${response.status}`, 'http', response.status);
     try {

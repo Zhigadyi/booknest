@@ -9,6 +9,7 @@
 | 3 | JS-каталог с фильтрами | `lab-3/js-app` |
 | 4 | Интеграция с REST API (Open Library) | `lab-4/api` |
 | 5 | React + Vite + TypeScript (`client/`) | `lab-5/react` |
+| 6 | Хуки и Context (A), маршруты и формы (B) | `lab-6a/hooks`, `lab-6b/router-forms` |
 
 ## Запуск
 ES-модули не работают при открытии файла двойным кликом — нужен http-сервер:

@@ -5,8 +5,11 @@ npm install
 npm run dev       # http://localhost:5173
 npm run build     # tsc -b && vite build
 npm run lint
+npm test          # логика на node:test + tsx
 ```
 
-Структура: `src/components/` (≤150 строк на файл), `src/hooks/`, `src/lib/` (чистые функции),
-`src/api/`, `src/types.ts`, `src/styles/` (стили ЛР 2 + несколько классов для Badge/Spinner).
-Схема дерева и владельцы состояния — `../docs/lab5/components.md`.
+Собственный API (заглушка до ЛР 7): `node ../server-stub/server.mjs` — Vite проксирует `/api` на :8000.
+
+Структура по слоям: `app → pages → features → shared`, `api` (зависит только от `shared`).
+`tsconfig.check.json` — вспомогательный конфиг для проверки типов без npm (с заглушками из `../tools/types-stub`).
+Схема дерева компонентов ЛР 5 — `../docs/lab5/components.md`.

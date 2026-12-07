@@ -352,3 +352,35 @@
 .account__name {
   font-weight: 700;
 }
+
+/* ---- ЛР 6: формы и страница деталей ---- */
+.form__error {
+  color: var(--color-accent);
+  font-size: var(--font-size-sm);
+  font-weight: 700;
+}
+
+.form__error--box {
+  padding: var(--space-3);
+  border: 1px solid var(--color-accent);
+  border-radius: var(--radius);
+}
+
+.form__hint {
+  color: var(--color-text-muted);
+  font-size: var(--font-size-sm);
+}
+
+.form__control[aria-invalid="true"] {
+  border-color: var(--color-accent);
+  border-width: 2px;
+}
+
+.nav__link--active {
+  border-bottom: 2px solid var(--color-accent);
+  font-weight: 700;
+}
+
+.book__fact {
+  display: contents;
+}

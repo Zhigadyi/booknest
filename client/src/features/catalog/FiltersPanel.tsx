@@ -1,8 +1,8 @@
 import type { ChangeEvent, FormEvent } from 'react';
-import { GENRES, SORTS } from '../config';
-import type { Filters, GenreId, SortId } from '../types';
-import { Button } from './Button';
-import { Spinner } from './Spinner';
+import { GENRES, SORTS } from '../../shared/config';
+import type { Filters, GenreId, SortId } from '../../shared/types';
+import { Button } from '../../shared/ui/Button';
+import { Spinner } from '../../shared/ui/Spinner';
 
 interface FiltersPanelProps {
   filters: Filters;

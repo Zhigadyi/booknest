@@ -1,7 +1,8 @@
-import { coverUrl } from '../api/books';
-import type { Book } from '../types';
-import { Badge } from './Badge';
-import { Button } from './Button';
+import { Link } from 'react-router-dom';
+import { coverUrl } from '../../api/books';
+import type { Book } from '../../shared/types';
+import { Badge } from '../../shared/ui/Badge';
+import { Button } from '../../shared/ui/Button';
 
 interface BookCardProps {
   book: Book;
@@ -22,9 +23,7 @@ export function BookCard({ book, wished, onToggle }: BookCardProps) {
         )}
       </div>
       <h3 className="card__title">
-        <a href={`https://openlibrary.org/works/${encodeURIComponent(book.id)}`} target="_blank" rel="noreferrer">
-          {book.title}
-        </a>
+        <Link to={`/books/${encodeURIComponent(book.id)}`}>{book.title}</Link>
       </h3>
       <p className="card__meta">{meta}</p>
       <p className="card__badges">

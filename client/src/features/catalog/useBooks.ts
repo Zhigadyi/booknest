@@ -1,9 +1,9 @@
 import { useCallback } from 'react';
-import { searchBooks } from '../api/books';
-import type { ApiError } from '../api/client';
-import { isValidQuery } from '../lib/books';
-import type { Book, SearchParams } from '../types';
-import { useFetch } from './useFetch';
+import { searchBooks } from '../../api/books';
+import { useFetch } from '../../shared/hooks/useFetch';
+import type { ApiError } from '../../shared/lib/errors';
+import type { Book, SearchParams } from '../../shared/types';
+import { isValidQuery } from './lib';
 
 export interface BooksResult {
   loading: boolean;

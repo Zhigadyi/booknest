@@ -1,12 +1,13 @@
-import { errorText, hasActiveFilters, isValidQuery, totalPages } from '../lib/books';
-import type { ApiError } from '../api/client';
-import type { Book, Filters, ViewStatus } from '../types';
+import { EmptyState } from '../../shared/ui/EmptyState';
+import { ErrorBox } from '../../shared/ui/ErrorBox';
+import { Button } from '../../shared/ui/Button';
+import { Spinner } from '../../shared/ui/Spinner';
+import { errorText } from '../../shared/lib/errors';
+import type { ApiError } from '../../shared/lib/errors';
+import type { Book, Filters, ViewStatus } from '../../shared/types';
 import { BookList } from './BookList';
-import { Button } from './Button';
-import { EmptyState } from './EmptyState';
-import { ErrorBox } from './ErrorBox';
+import { hasActiveFilters, isValidQuery, totalPages } from './lib';
 import { Pager } from './Pager';
-import { Spinner } from './Spinner';
 
 interface ResultsViewProps {
   status: ViewStatus;

@@ -12,6 +12,7 @@ declare module 'react' {
   export function createContext<T>(defaultValue: T): Context<T>;
   export function useContext<T>(ctx: Context<T>): T;
   export function useCallback<F extends (...args: never[]) => unknown>(fn: F, deps: readonly unknown[]): F;
+  export function useSyncExternalStore<T>(subscribe: (cb: () => void) => () => void, getSnapshot: () => T): T;
   export function useMemo<T>(factory: () => T, deps: readonly unknown[]): T;
   export function useRef<T>(initial: T | null): RefObject<T>;
   export const StrictMode: (props: { children?: ReactNode }) => ReactElement;

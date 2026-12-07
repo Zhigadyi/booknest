@@ -3,6 +3,21 @@ import globals from 'globals';
 import reactHooks from 'eslint-plugin-react-hooks';
 import tseslint from 'typescript-eslint';
 
+// Направление зависимостей: app → pages → features → shared; api зависит только от shared.
+// Нарушение (например, shared импортирует features) ломает линтер.
+function layerRules() {
+  const ban = (files, groups) => ({
+    files,
+    rules: { 'no-restricted-imports': ['error', { patterns: groups.map((group) => ({ group: [group], message: 'Нарушено направление зависимостей слоёв' })) }] },
+  });
+  return [
+    ban(['src/shared/**/*.{ts,tsx}'], ['**/api/**', '**/features/**', '**/pages/**', '**/app/**']),
+    ban(['src/api/**/*.{ts,tsx}'], ['**/features/**', '**/pages/**', '**/app/**']),
+    ban(['src/features/**/*.{ts,tsx}'], ['**/pages/**', '**/app/**']),
+    ban(['src/pages/**/*.{ts,tsx}'], ['**/app/**']),
+  ];
+}
+
 export default tseslint.config(
   { ignores: ['dist'] },
   {
@@ -20,9 +35,11 @@ export default tseslint.config(
       ],
     },
   },
+  ...layerRules(),
   {
     // компоненты не обращаются к document/window/fetch напрямую
-    files: ['src/components/**/*.tsx'],
+    files: ['src/**/*.tsx'],
+    ignores: ['src/main.tsx'], // точка входа монтирует приложение в #root
     rules: { 'no-restricted-globals': ['error', 'document', 'window', 'fetch', 'localStorage'] },
   },
 );

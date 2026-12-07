@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { ApiError, isAbortError } from '../api/client';
+import { ApiError, isAbortError } from '../lib/errors';
 
 export type Fetcher<T> = (signal: AbortSignal) => Promise<T>;
 

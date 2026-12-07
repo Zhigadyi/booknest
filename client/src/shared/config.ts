@@ -1,7 +1,11 @@
 import type { GenreId, SortId } from './types';
 
+// Собственный backend BookNest (ЛР 7+). В разработке /api проксируется Vite на localhost:8000
+export const LIBRARY_API = '/api/v1';
+export const GENRE_IDS = ['fiction', 'science_fiction', 'detective', 'poetry', 'science'] as const;
+
 // ?api=... — только для отладки (демонстрация «неверного URL»)
-const override = new URLSearchParams(window.location.search).get('api');
+const override = new URLSearchParams(typeof window === 'undefined' ? '' : window.location.search).get('api');
 
 export const API_BASE: string = override ?? 'https://openlibrary.org';
 export const COVERS_BASE = 'https://covers.openlibrary.org';

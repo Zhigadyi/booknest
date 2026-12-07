@@ -1,20 +1,6 @@
 // Единственное место, где вызывается fetch.
-import { API_BASE, TIMEOUT_MS } from '../config';
-import type { ErrorKind } from '../types';
-
-export class ApiError extends Error {
-  readonly status: number;
-  readonly kind: ErrorKind;
-
-  constructor(message: string, kind: ErrorKind, status = 0) {
-    super(message);
-    this.name = 'ApiError';
-    this.kind = kind;
-    this.status = status;
-  }
-}
-
-export const isAbortError = (error: unknown): boolean => error instanceof Error && error.name === 'AbortError';
+import { API_BASE, TIMEOUT_MS } from '../shared/config';
+import { ApiError, isAbortError } from '../shared/lib/errors';
 
 type Params = Record<string, string | number | undefined>;
 
@@ -22,7 +8,8 @@ type Params = Record<string, string | number | undefined>;
 const DEFAULT_HEADERS: Record<string, string> = { Accept: 'application/json' };
 
 export function buildUrl(path: string, params: Params = {}, base: string = API_BASE): URL {
-  const url = new URL(base.replace(/\/+$/, '') + path);
+  // base может быть относительным (/api/v1) — тогда достраиваем до origin страницы
+  const url = new URL(base.replace(/\/+$/, '') + path, window.location.origin);
   const query = new URLSearchParams();
   for (const [key, value] of Object.entries(params)) {
     if (value !== undefined && value !== '') query.set(key, String(value));
@@ -35,9 +22,15 @@ interface RequestOptions {
   params?: Params;
   signal?: AbortSignal;
   timeout?: number;
+  base?: string;
+  method?: 'GET' | 'POST' | 'PUT';
+  json?: unknown; // тело запроса; сериализуется здесь
 }
 
-export async function request(path: string, { params, signal, timeout = TIMEOUT_MS }: RequestOptions = {}): Promise<unknown> {
+export async function request(
+  path: string,
+  { params, signal, timeout = TIMEOUT_MS, base, method = 'GET', json }: RequestOptions = {},
+): Promise<unknown> {
   const inner = new AbortController();
   let timedOut = false;
   const timer = setTimeout(() => {
@@ -48,10 +41,19 @@ export async function request(path: string, { params, signal, timeout = TIMEOUT_
   if (signal?.aborted) inner.abort();
   else signal?.addEventListener('abort', onOuterAbort, { once: true });
 
+  const headers = json === undefined ? DEFAULT_HEADERS : { ...DEFAULT_HEADERS, 'Content-Type': 'application/json' };
   try {
-    const response = await fetch(buildUrl(path, params), { signal: inner.signal, headers: DEFAULT_HEADERS });
-    // fetch не бросает исключение на 404/500 — проверяем сами
-    if (!response.ok) throw new ApiError(`HTTP ${response.status}`, 'http', response.status);
+    const response = await fetch(buildUrl(path, params, base), {
+      method,
+      headers,
+      signal: inner.signal,
+      body: json === undefined ? undefined : JSON.stringify(json),
+    });
+    // fetch не бросает исключение на 404/500 — проверяем сами; тело ошибки сохраняем для 422/409
+    if (!response.ok) {
+      const body = (await response.json().catch(() => undefined)) as unknown;
+      throw new ApiError(`HTTP ${response.status}`, 'http', response.status, body);
+    }
     try {
       return (await response.json()) as unknown;
     } catch (error) {

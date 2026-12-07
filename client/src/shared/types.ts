@@ -17,16 +17,37 @@ export interface Book {
 // В списке желаемого хранится снимок книги: данные приходят из сети, локального каталога нет
 export type WishItem = Pick<Book, 'id' | 'title' | 'author' | 'year'>;
 
+// Черновик книги: то, что пользователь вводит в форму и отправляет собственному API
+export interface BookDraft {
+  title: string;
+  author: string;
+  isbn: string;
+  year: number;
+  genre: Exclude<GenreId, ''>;
+  pages: number;
+  copiesTotal: number;
+  copiesAvailable: number;
+  description: string;
+}
+
+// Единое представление книги для страницы деталей, независимо от источника (Open Library или свой API)
+export interface BookView {
+  id: string;
+  source: 'openlibrary' | 'library';
+  title: string;
+  description: string;
+  authors: string[];
+  cover: number | null;
+  facts: { label: string; value: string }[];
+  tags: string[];
+  draft: Partial<BookDraft>; // для предзаполнения формы редактирования
+}
+
 export interface Filters {
   query: string;
   genre: GenreId;
   onlyFulltext: boolean;
   sort: SortId;
-}
-
-export interface SavedState {
-  wishlist: WishItem[];
-  filters: Filters;
 }
 
 export interface SearchParams extends Filters {

@@ -1,5 +1,6 @@
 import { createContext, useContext, useMemo, useState } from 'react';
 import type { ReactNode } from 'react';
+import { loadUser, saveUser } from './userStorage';
 
 export interface User {
   name: string;
@@ -11,29 +12,7 @@ interface AuthValue {
   logout: () => void;
 }
 
-const KEY = 'booknest:user';
 const AuthContext = createContext<AuthValue | null>(null);
-
-function loadUser(): User | null {
-  try {
-    const raw: unknown = JSON.parse(localStorage.getItem(KEY) ?? 'null');
-    if (typeof raw === 'object' && raw !== null && 'name' in raw && typeof raw.name === 'string' && raw.name.trim()) {
-      return { name: raw.name.slice(0, 50) };
-    }
-  } catch {
-    // битый JSON — считаем, что не вошли
-  }
-  return null;
-}
-
-function persist(user: User | null): void {
-  try {
-    if (user) localStorage.setItem(KEY, JSON.stringify(user));
-    else localStorage.removeItem(KEY);
-  } catch {
-    // не критично
-  }
-}
 
 // ЗАГЛУШКА: настоящая авторизация (токены, сервер) — в ЛР 9
 export function AuthProvider({ children }: { children: ReactNode }) {
@@ -43,11 +22,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       login: (name) => {
         const next = { name: name.trim() };
-        persist(next);
+        saveUser(next);
         setUser(next);
       },
       logout: () => {
-        persist(null);
+        saveUser(null);
         setUser(null);
       },
     }),

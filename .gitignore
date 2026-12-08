@@ -16,3 +16,9 @@ __pycache__/
 client/dist-verify/
 client/node_modules/
 node_modules/
+
+__pycache__/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+.venv/

@@ -1,0 +1,33 @@
+1. Дубль ISBN (UNIQUE books_isbn_key)
+psql:db/constraint_checks.sql:7: ERROR:  duplicate key value violates unique constraint "books_isbn_key"
+DETAIL:  Key (isbn)=(9783064061576) already exists.
+2. Срок возврата раньше выдачи (CHECK loans_due_after)
+psql:db/constraint_checks.sql:11: ERROR:  new row for relation "loans" violates check constraint "loans_due_after"
+DETAIL:  Failing row contains (25, 1, 1, 2026-12-09 19:48:18.21243+05, 2026-12-08 19:48:18.21243+05, null).
+3. Книга несуществующего автора (FOREIGN KEY books_author_fk)
+psql:db/constraint_checks.sql:15: ERROR:  insert or update on table "books" violates foreign key constraint "books_author_fk"
+DETAIL:  Key (author_id)=(9999) is not present in table "authors".
+4. Удаление автора, у которого есть книги (ON DELETE RESTRICT)
+psql:db/constraint_checks.sql:18: ERROR:  update or delete on table "authors" violates foreign key constraint "books_author_fk" on table "books"
+DETAIL:  Key (id)=(1) is still referenced from table "books".
+5. Вторая активная выдача той же книги тому же читателю (частичный UNIQUE-индекс)
+psql:db/constraint_checks.sql:22: ERROR:  duplicate key value violates unique constraint "loans_one_active_per_user_book"
+DETAIL:  Key (user_id, book_id)=(1, 13) already exists.
+6. ISBN не из 13 цифр (CHECK books_isbn_digits)
+psql:db/constraint_checks.sql:26: ERROR:  new row for relation "books" violates check constraint "books_isbn_digits"
+DETAIL:  Failing row contains (39, Плохой ISBN, 1, ABC          , 2000, 100, 1, , 2026-12-09 19:48:18.213797+05).
+7. Контраст: удаление пользователя с профилем и без выдач каскадно убирает профиль (ON DELETE CASCADE)
+BEGIN
+INSERT 0 1
+ profiles_before 
+-----------------
+               1
+(1 row)
+
+DELETE 1
+ profiles_after 
+----------------
+              0
+(1 row)
+
+ROLLBACK

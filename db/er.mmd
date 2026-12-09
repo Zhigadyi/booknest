@@ -1,0 +1,41 @@
+erDiagram
+    authors ||--o{ books : "1:N, RESTRICT"
+    books ||--o{ book_genres : "CASCADE"
+    genres ||--o{ book_genres : "RESTRICT"
+    users ||--o| profiles : "1:1, CASCADE"
+    users ||--o{ loans : "RESTRICT"
+    books ||--o{ loans : "RESTRICT"
+    authors { int id PK
+        text name
+        smallint birth_year
+        text country
+        text bio }
+    genres { smallint id PK
+        text code UK
+        text name UK }
+    books { int id PK
+        text title
+        int author_id FK
+        char13 isbn UK
+        smallint year
+        smallint pages
+        smallint copies_total
+        text description
+        timestamptz created_at }
+    book_genres { int book_id PK,FK
+        smallint genre_id PK,FK
+        bool is_primary }
+    users { int id PK
+        text email UK
+        text full_name
+        timestamptz created_at }
+    profiles { int user_id PK,FK
+        text phone
+        date birth_date
+        text address }
+    loans { int id PK
+        int book_id FK
+        int user_id FK
+        timestamptz loaned_at
+        timestamptz due_at
+        timestamptz returned_at }

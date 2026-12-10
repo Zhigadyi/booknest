@@ -12,7 +12,6 @@ VALID = {
     "genre": "science_fiction",
     "pages": 612,
     "copiesTotal": 3,
-    "copiesAvailable": 2,
 }
 
 
@@ -40,9 +39,7 @@ def test_snake_case_names_also_accepted():
         {"genre": "cooking"},
         {"pages": 0},
         {"copiesTotal": 0},
-        {"copiesAvailable": -1},
         {"authorId": 0},
-        {"copiesTotal": 1, "copiesAvailable": 2},
     ],
 )
 def test_invalid_book(over):
@@ -57,11 +54,11 @@ def test_missing_required_fields():
 
 
 def test_patch_only_set_fields_are_reported():
-    patch = BookUpdate.model_validate({"copiesAvailable": 1})
-    assert patch.model_dump(exclude_unset=True) == {"copies_available": 1}
+    patch = BookUpdate.model_validate({"copiesTotal": 4})
+    assert patch.model_dump(exclude_unset=True) == {"copies_total": 4}
 
 
-@pytest.mark.parametrize("body", [{}, {"title": None}, {"copiesTotal": 1, "copiesAvailable": 5}, {"isbn": "bad"}])
+@pytest.mark.parametrize("body", [{}, {"title": None}, {"isbn": "bad"}])
 def test_invalid_patch(body):
     with pytest.raises(ValidationError):
         BookUpdate.model_validate(body)
@@ -75,3 +72,24 @@ def test_author_validators():
     with pytest.raises(ValidationError):
         AuthorUpdate.model_validate({})
     assert AuthorUpdate.model_validate({"country": None}).model_dump(exclude_unset=True) == {"country": None}
+
+
+def test_copies_available_is_not_client_input():
+    # поле вычисляется из выдач; присланное клиентом значение игнорируется и не попадает в данные для записи
+    assert "copies_available" not in BookCreate.model_validate(VALID | {"copiesAvailable": 1}).model_dump()
+
+
+def test_loan_and_user_schemas():
+    from app.schemas.loan import LoanCreate, LoanUpdate
+    from app.schemas.user import UserCreate
+
+    assert LoanCreate.model_validate({"userId": 1, "bookId": 2}).days == 14
+    for bad in ({"userId": 1, "bookId": 2, "days": 0}, {"userId": 1, "bookId": 2, "days": 61}, {"userId": 0, "bookId": 1}):
+        with pytest.raises(ValidationError):
+            LoanCreate.model_validate(bad)
+    assert LoanUpdate.model_validate({"returned": True}).returned is True
+    with pytest.raises(ValidationError):
+        LoanUpdate.model_validate({"returned": False})
+    assert UserCreate.model_validate({"email": "a@b.co", "fullName": "Иван"}).email == "a@b.co"
+    with pytest.raises(ValidationError):
+        UserCreate.model_validate({"email": "nope", "fullName": "Иван"})

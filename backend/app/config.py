@@ -1,22 +1,21 @@
-"""Настройки приложения: значения по умолчанию + переопределение переменными окружения BOOKNEST_*."""
+"""Настройки из переменных окружения (префикс BOOKNEST_) и файла .env. Пароль к БД в коде не хранится."""
 
-import os
-from dataclasses import dataclass
 from functools import lru_cache
 
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
-@dataclass(frozen=True)
-class Settings:
+
+class Settings(BaseSettings):
+    model_config = SettingsConfigDict(env_prefix="BOOKNEST_", env_file=".env", extra="ignore")
+
     app_name: str = "BookNest API"
-    version: str = "0.7.0"
+    version: str = "0.8.0"
     log_level: str = "INFO"
-    seed_demo_data: bool = True  # демонстрационные данные для Swagger UI; в тестах выключаются
+    # DSN вида «драйвер://пользователь:пароль@хост:порт/база» — обязательная, значения по умолчанию нет
+    database_url: str
+    sql_echo: bool = False  # true — писать все SQL-запросы в лог (для проверки N+1)
 
 
 @lru_cache
 def get_settings() -> Settings:
-    defaults = Settings()
-    return Settings(
-        log_level=os.environ.get("BOOKNEST_LOG_LEVEL", defaults.log_level),
-        seed_demo_data=os.environ.get("BOOKNEST_SEED", "1") != "0",
-    )
+    return Settings()  # type: ignore[call-arg]  # database_url приходит из окружения

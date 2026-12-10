@@ -13,7 +13,6 @@ NEW = {
     "genre": "fiction",
     "pages": 480,
     "copiesTotal": 2,
-    "copiesAvailable": 2,
     "description": "",
 }
 
@@ -40,10 +39,14 @@ items = [
     req("2. Дубль ISBN (409)", "POST", "/books", NEW, 409),
     req("3. Нарушение ограничения: год 1000, ISBN «1» (422)", "POST", "/books", NEW | {"year": 1000, "isbn": "1"}, 422),
     req("4. Чтение (200)", "GET", "/books/1", None, 200),
-    req("5. Частичное обновление (200)", "PATCH", "/books/1", {"copiesAvailable": 0}, 200),
+    req("5. Частичное обновление (200)", "PATCH", "/books/1", {"copiesTotal": 5}, 200),
     req("6. Удаление (204)", "DELETE", "/books/3", None, 204),
     req("Список с фильтрами и сортировкой", "GET", "/books?q=дюна&available_only=false&sort=-year,title&page=1&size=10"),
     req("Книги автора", "GET", "/authors/1/books"),
+    req("7. Выдача книги (201)", "POST", "/loans", {"userId": 9, "bookId": 4, "days": 14}, 201),
+    req("8. Выдача последнего экземпляра второму читателю (409)", "POST", "/loans", {"userId": 10, "bookId": 4}, 409),
+    req("9. Возврат книги (200)", "PATCH", "/loans/21", {"returned": True}, 200),
+    req("Просроченные выдачи", "GET", "/loans?status=overdue"),
 ]
 collection = {
     "info": {"name": "BookNest API (ЛР 7)", "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"},

@@ -25,7 +25,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"title\": \"Мастер и Маргарита\",\n  \"authorId\": 1,\n  \"isbn\": \"978-1-4028-9462-6\",\n  \"year\": 1967,\n  \"genre\": \"fiction\",\n  \"pages\": 480,\n  \"copiesTotal\": 2,\n  \"copiesAvailable\": 2,\n  \"description\": \"\"\n}"
+          "raw": "{\n  \"title\": \"Мастер и Маргарита\",\n  \"authorId\": 1,\n  \"isbn\": \"978-1-4028-9462-6\",\n  \"year\": 1967,\n  \"genre\": \"fiction\",\n  \"pages\": 480,\n  \"copiesTotal\": 2,\n  \"description\": \"\"\n}"
         }
       },
       "event": [
@@ -54,7 +54,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"title\": \"Мастер и Маргарита\",\n  \"authorId\": 1,\n  \"isbn\": \"978-1-4028-9462-6\",\n  \"year\": 1967,\n  \"genre\": \"fiction\",\n  \"pages\": 480,\n  \"copiesTotal\": 2,\n  \"copiesAvailable\": 2,\n  \"description\": \"\"\n}"
+          "raw": "{\n  \"title\": \"Мастер и Маргарита\",\n  \"authorId\": 1,\n  \"isbn\": \"978-1-4028-9462-6\",\n  \"year\": 1967,\n  \"genre\": \"fiction\",\n  \"pages\": 480,\n  \"copiesTotal\": 2,\n  \"description\": \"\"\n}"
         }
       },
       "event": [
@@ -83,7 +83,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"title\": \"Мастер и Маргарита\",\n  \"authorId\": 1,\n  \"isbn\": \"1\",\n  \"year\": 1000,\n  \"genre\": \"fiction\",\n  \"pages\": 480,\n  \"copiesTotal\": 2,\n  \"copiesAvailable\": 2,\n  \"description\": \"\"\n}"
+          "raw": "{\n  \"title\": \"Мастер и Маргарита\",\n  \"authorId\": 1,\n  \"isbn\": \"1\",\n  \"year\": 1000,\n  \"genre\": \"fiction\",\n  \"pages\": 480,\n  \"copiesTotal\": 2,\n  \"description\": \"\"\n}"
         }
       },
       "event": [
@@ -137,7 +137,7 @@
         },
         "body": {
           "mode": "raw",
-          "raw": "{\n  \"copiesAvailable\": 0\n}"
+          "raw": "{\n  \"copiesTotal\": 5\n}"
         }
       },
       "event": [
@@ -213,6 +213,118 @@
         ],
         "url": {
           "raw": "{{baseUrl}}/api/v1/authors/1/books"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "7. Выдача книги (201)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/loans"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"userId\": 9,\n  \"bookId\": 4,\n  \"days\": 14\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 201', () => pm.response.to.have.status(201));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "8. Выдача последнего экземпляра второму читателю (409)",
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/loans"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"userId\": 10,\n  \"bookId\": 4\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 409', () => pm.response.to.have.status(409));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "9. Возврат книги (200)",
+      "request": {
+        "method": "PATCH",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/loans/21"
+        },
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"returned\": true\n}"
+        }
+      },
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "exec": [
+              "pm.test('status 200', () => pm.response.to.have.status(200));"
+            ]
+          }
+        }
+      ]
+    },
+    {
+      "name": "Просроченные выдачи",
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json"
+          }
+        ],
+        "url": {
+          "raw": "{{baseUrl}}/api/v1/loans?status=overdue"
         }
       },
       "event": [

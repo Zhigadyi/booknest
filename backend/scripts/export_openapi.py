@@ -12,7 +12,7 @@ from app.main import create_app  # noqa: E402
 
 def main() -> None:
     target = Path(sys.argv[1]) if len(sys.argv) > 1 else Path(__file__).resolve().parents[1] / "openapi.json"
-    schema = create_app(Settings(seed_demo_data=False)).openapi()
+    schema = create_app(Settings(database_url="postgresql+psycopg://openapi:none@localhost/none")).openapi()
     target.write_text(json.dumps(schema, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
     print(f"OpenAPI записан в {target}")
 

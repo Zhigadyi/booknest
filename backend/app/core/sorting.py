@@ -25,3 +25,8 @@ def parse_sort(value: str, allowed: Collection[str]) -> list[SortKey]:
             raise UnprocessableError(f"Поле «{field}» указано в сортировке дважды", ("query", "sort"))
         keys.append(SortKey(field, descending))
     return keys
+
+
+# Допустимые поля сортировки по ресурсам (используются роутерами для проверки и репозиториями для ORDER BY)
+BOOK_SORT_FIELDS = ("id", "title", "year", "pages", "created_at")
+AUTHOR_SORT_FIELDS = ("id", "name", "birth_year")

@@ -38,7 +38,33 @@ erDiagram
 | client | `VITE_API_BASE` | базовый путь API (по умолчанию относительный `/api/v1`) |
 | e2e | `E2E_BASE_URL`, `E2E_LIBRARIAN_EMAIL`, `E2E_LIBRARIAN_PASSWORD` | для Playwright |
 
-## Запуск
+## Запуск в Docker
+Нужен только Docker с плагином Compose. Два шага:
+```bash
+cp .env.example .env     # заполните POSTGRES_PASSWORD (openssl rand -hex 16) и BOOKNEST_SECRET_KEY (openssl rand -hex 32)
+docker compose up -d --build
+```
+Приложение: **http://localhost:8080** (порт — `WEB_PORT`). Снаружи опубликован только он: Nginx отдаёт собранную статику и проксирует `/api` на сервис `api`; сам API и БД наружу не публикуются, сервисы обращаются друг к другу по имени (`db`, `api`).
+
+- Миграции применяются при каждом старте `api` (`backend/docker-entrypoint.sh`); `api` стартует только после healthcheck БД.
+- Данные PostgreSQL лежат в именованном томе `booknest_pgdata`: `docker compose down` их сохраняет, `docker compose down -v` — удаляет.
+- Демо-данные (необязательно): `docker compose exec -T db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB"' < db/seed.sql`
+- Библиотекарь: `docker compose exec api python scripts/create_user.py librarian@example.com "Библиотекарь"` (пароль спросит интерактивно).
+- Таблицы: `docker compose exec db sh -c 'psql -U "$POSTGRES_USER" -d "$POSTGRES_DB" -c "\dt"'`.
+- Тесты в контейнере (код выхода = код выхода pytest): `docker compose --profile test run --rm api-tests`.
+- Логи: `docker compose logs -f api`; `request_id` из ошибки ищется в них через `grep`.
+
+### Переменные окружения Docker (`.env`)
+| Переменная | Назначение |
+|---|---|
+| `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | учётные данные и имя БД; пароль — без символов `@ : / ? # %` |
+| `BOOKNEST_SECRET_KEY` | ключ подписи токенов, ≥32 символов |
+| `WEB_PORT` | внешний порт приложения (по умолчанию 8080) |
+| `BOOKNEST_CORS_ORIGINS`, `BOOKNEST_LOG_LEVEL`, `BOOKNEST_ACCESS_TOKEN_MINUTES`, `BOOKNEST_REFRESH_TOKEN_DAYS` | необязательные настройки backend |
+
+CI (`.github/workflows/ci.yml`) на каждый Pull Request: линтер и типы, миграции и pytest на PostgreSQL, сборка и тесты клиента, сборка образов и проверка запуска через compose.
+
+## Запуск без Docker (разработка)
 Нужны Python 3.12+, Node 20+, PostgreSQL 16.
 ```bash
 # 1. backend

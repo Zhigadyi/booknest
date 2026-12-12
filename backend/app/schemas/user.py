@@ -1,5 +1,5 @@
 import re
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import AfterValidator, ConfigDict, Field
 
@@ -18,17 +18,13 @@ def validate_email(value: str) -> str:
 Email = Annotated[str, Field(max_length=254), AfterValidator(validate_email)]
 
 
-class UserCreate(ApiModel):
-    email: Email
-    full_name: Annotated[str, Field(min_length=2, max_length=120)]
-
-    model_config = ConfigDict(json_schema_extra={"examples": [{"email": "reader@example.com", "fullName": "Мария Читателева"}]})
-
-
 class UserRead(ApiModel):
+    """Публичное представление пользователя. Секретов и служебных полей здесь нет — отдавать нечем (схема их просто не объявляет)."""
+
     id: int
     email: str
     full_name: str
+    role: Literal["member", "librarian"]
     created_at: UtcDateTime
 
     model_config = ConfigDict(from_attributes=True)

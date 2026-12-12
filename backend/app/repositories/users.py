@@ -18,6 +18,9 @@ class UserRepository:
     def get(self, user_id: int) -> User | None:
         return self.db.get(User, user_id)
 
+    def get_by_email(self, email: str) -> User | None:
+        return self.db.scalar(select(User).where(func.lower(User.email) == email.lower()))
+
     def email_taken(self, email: str) -> bool:
         return bool(self.db.scalar(select(exists().where(func.lower(User.email) == email.lower()))))
 

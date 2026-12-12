@@ -33,11 +33,7 @@ def model_side() -> tuple[dict[str, dict[str, bool]], set[str], dict[str, str]]:
         if not isinstance(cls, ast.ClassDef):
             continue
         table = next(
-            (
-                const(s.value)
-                for s in cls.body
-                if isinstance(s, ast.Assign) and getattr(s.targets[0], "id", "") == "__tablename__"
-            ),
+            (const(s.value) for s in cls.body if isinstance(s, ast.Assign) and getattr(s.targets[0], "id", "") == "__tablename__"),
             None,
         )
         if not table:
@@ -76,9 +72,7 @@ for table, column, nullable in psql(
     "select table_name, column_name, is_nullable from information_schema.columns where table_schema='public'"
 ):
     db_tables.setdefault(table, {})[column] = nullable == "YES"
-db_names = {
-    r[0] for r in psql("select conname from pg_constraint where connamespace='public'::regnamespace and contype in ('c','u','f')")
-}
+db_names = {r[0] for r in psql("select conname from pg_constraint where connamespace='public'::regnamespace and contype in ('c','u','f')")}
 db_names |= {r[0] for r in psql("select indexname from pg_indexes where schemaname='public' and indexname not like '%\\_pkey'")}
 db_ondelete = {
     r[0]: {"a": "NO ACTION", "r": "RESTRICT", "c": "CASCADE", "n": "SET NULL"}[r[1]]
@@ -91,9 +85,7 @@ for table in set(tables) & set(db_tables):
     if tables[table] != db_tables[table]:
         problems.append(f"{table}: модели {tables[table]} ≠ БД {db_tables[table]}")
 if names != db_names:
-    problems.append(
-        f"имена ограничений/индексов: только в моделях {sorted(names - db_names)}; только в БД {sorted(db_names - names)}"
-    )
+    problems.append(f"имена ограничений/индексов: только в моделях {sorted(names - db_names)}; только в БД {sorted(db_names - names)}")
 if ondelete != db_ondelete:
     problems.append(f"ON DELETE: модели {ondelete} ≠ БД {db_ondelete}")
 print(

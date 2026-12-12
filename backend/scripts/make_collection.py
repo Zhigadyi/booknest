@@ -25,9 +25,7 @@ def req(name: str, method: str, path: str, body: dict[str, Any] | None = None, e
             "header": [{"key": "Content-Type", "value": "application/json"}],
             "url": {"raw": BASE + path},
         },
-        "event": [
-            {"listen": "test", "script": {"exec": [f"pm.test('status {expect}', () => pm.response.to.have.status({expect}));"]}}
-        ],
+        "event": [{"listen": "test", "script": {"exec": [f"pm.test('status {expect}', () => pm.response.to.have.status({expect}));"]}}],
     }
     if body is not None:
         item["request"]["body"] = {"mode": "raw", "raw": json.dumps(body, ensure_ascii=False, indent=2)}

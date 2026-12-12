@@ -6,7 +6,8 @@ from __future__ import annotations
 from datetime import UTC, datetime, timedelta
 from typing import TYPE_CHECKING
 
-from app.core.errors import ConflictError, NotFoundError
+from app.core.errors import ConflictError, ForbiddenError, NotFoundError, UnprocessableError
+from app.core.permissions import LIBRARIAN
 from app.db.models import Loan
 
 if TYPE_CHECKING:
@@ -14,6 +15,7 @@ if TYPE_CHECKING:
 
     from sqlalchemy.orm import Session
 
+    from app.db.models import User
     from app.repositories.books import BookRepository
     from app.repositories.loans import LoanRepository
     from app.repositories.users import UserRepository
@@ -34,7 +36,7 @@ class LoanService:
     ) -> None:
         self.loans, self.books, self.users, self.db, self.clock = loans, books, users, db, clock
 
-    def list(self, status: str | None, user_id: int | None, offset: int, limit: int) -> tuple[list[Loan], int]:
+    def search(self, status: str | None, user_id: int | None, offset: int, limit: int) -> tuple[list[Loan], int]:
         return self.loans.list(status, user_id, self.clock(), offset, limit)
 
     def get(self, loan_id: int) -> Loan:
@@ -42,6 +44,31 @@ class LoanService:
         if loan is None:
             raise NotFoundError("Выдача не найдена")
         return loan
+
+    def list_for(self, actor: User, status: str | None, user_id: int | None, offset: int, limit: int) -> tuple[list[Loan], int]:
+        """member видит только свои выдачи (параметр user_id для него игнорируется), librarian — любые."""
+        scope = user_id if actor.role == LIBRARIAN else actor.id
+        return self.search(status, scope, offset, limit)
+
+    def get_visible(self, loan_id: int, actor: User) -> Loan:
+        loan = self.get(loan_id)
+        if actor.role != LIBRARIAN and loan.user_id != actor.id:
+            raise NotFoundError("Выдача не найдена")  # 404, а не 403: не подтверждаем, что чужая выдача существует
+        return loan
+
+    def issue_for(self, actor: User, requested_user_id: int | None, book_id: int, days: int) -> Loan:
+        """member берёт книгу только себе; librarian оформляет выдачу указанному читателю."""
+        if actor.role == LIBRARIAN:
+            if requested_user_id is None:
+                raise UnprocessableError("Укажите читателя", ("body", "userId"))
+            return self.issue(requested_user_id, book_id, days)
+        if requested_user_id is not None and requested_user_id != actor.id:
+            raise ForbiddenError("Читатель может брать книги только себе")
+        return self.issue(actor.id, book_id, days)
+
+    def give_back_for(self, actor: User, loan_id: int) -> Loan:
+        self.get_visible(loan_id, actor)
+        return self.give_back(loan_id)
 
     def issue(self, user_id: int, book_id: int, days: int) -> Loan:
         if self.users.get(user_id) is None:

@@ -9,11 +9,11 @@ LoanStatus = Literal["active", "overdue", "returned"]
 
 
 class LoanCreate(ApiModel):
-    user_id: Annotated[int, Field(ge=1)]
+    user_id: Annotated[int, Field(ge=1, description="Только для librarian; member всегда берёт книгу себе")] | None = None
     book_id: Annotated[int, Field(ge=1)]
     days: Annotated[int, Field(ge=1, le=60, description="На сколько дней выдаётся книга")] = 14
 
-    model_config = ConfigDict(json_schema_extra={"examples": [{"userId": 1, "bookId": 1, "days": 14}]})
+    model_config = ConfigDict(json_schema_extra={"examples": [{"bookId": 1, "days": 14}]})
 
 
 class LoanUpdate(ApiModel):

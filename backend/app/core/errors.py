@@ -19,6 +19,26 @@ class NotFoundError(AppError):
     status_code = 404
 
 
+class UnauthorizedError(AppError):
+    """Нет или недействителен токен / неверные учётные данные."""
+
+    status_code = 401
+
+
+class ForbiddenError(AppError):
+    """Пользователь известен, но прав на операцию у него нет."""
+
+    status_code = 403
+
+
+class TooManyRequestsError(AppError):
+    status_code = 429
+
+    def __init__(self, message: str, retry_after: int) -> None:
+        super().__init__(message)
+        self.retry_after = retry_after
+
+
 class ConflictError(AppError):
     status_code = 409
 
@@ -44,3 +64,5 @@ NOT_FOUND: dict[int | str, dict[str, Any]] = {404: {"model": ErrorMessage, "desc
 CONFLICT: dict[int | str, dict[str, Any]] = {409: {"model": ErrorMessage, "description": "Конфликт данных"}}
 
 UNPROCESSABLE: dict[int | str, dict[str, Any]] = {422: {"description": "Нарушены ограничения полей или правила"}}
+UNAUTHORIZED: dict[int | str, dict[str, Any]] = {401: {"model": ErrorMessage, "description": "Нет токена или он недействителен"}}
+FORBIDDEN: dict[int | str, dict[str, Any]] = {403: {"model": ErrorMessage, "description": "Недостаточно прав (нужна роль librarian)"}}

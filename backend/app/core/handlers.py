@@ -5,7 +5,7 @@ import logging
 from fastapi import FastAPI, Request
 from fastapi.responses import JSONResponse
 
-from app.core.errors import AppError, UnprocessableError
+from app.core.errors import AppError, TooManyRequestsError, UnauthorizedError, UnprocessableError
 
 log = logging.getLogger("booknest")
 
@@ -15,7 +15,12 @@ async def handle_app_error(_: Request, exc: Exception) -> JSONResponse:
     if isinstance(exc, UnprocessableError):  # тот же формат, что у ошибок схем Pydantic
         detail = [{"loc": list(exc.loc), "msg": exc.message, "type": "business_rule"}]
         return JSONResponse(status_code=422, content={"detail": detail})
-    return JSONResponse(status_code=exc.status_code, content={"detail": exc.message})
+    headers: dict[str, str] = {}
+    if isinstance(exc, UnauthorizedError):
+        headers["WWW-Authenticate"] = "Bearer"
+    if isinstance(exc, TooManyRequestsError):
+        headers["Retry-After"] = str(exc.retry_after)
+    return JSONResponse(status_code=exc.status_code, content={"detail": exc.message}, headers=headers)
 
 
 async def handle_unexpected(request: Request, exc: Exception) -> JSONResponse:

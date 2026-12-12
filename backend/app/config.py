@@ -13,7 +13,7 @@ class Settings(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="BOOKNEST_", env_file=".env", extra="ignore")
 
     app_name: str = "BookNest API"
-    version: str = "0.9.0"
+    version: str = "0.10.0"
     log_level: str = "INFO"
     # DSN вида «драйвер://пользователь:пароль@хост:порт/база» — обязательная, значения по умолчанию нет
     database_url: str

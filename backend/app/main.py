@@ -19,7 +19,8 @@ DESCRIPTION = """REST API каталога **BookNest** на PostgreSQL с JWT-�
 
 Ошибки: `401` — нет/плохой токен или неверный логин; `403` — не хватает прав; `404` — записи нет (и чужая выдача);
 `409` — конфликт; `422` — нарушены ограничения; `429` — слишком много попыток входа; `500` — внутренняя ошибка.
-Тело ошибки: `{"detail": ...}`; для 422 `detail` — список `{loc, msg, type}`."""
+Тело любой ошибки: `{code, message, details, request_id}`; `details` — список `{loc, msg, type}` (для 422).
+Тот же `request_id` приходит в заголовке `X-Request-ID` и записан в лог сервера."""
 
 
 def create_app(settings: Settings | None = None, session_factory: sessionmaker[Session] | None = None) -> FastAPI:

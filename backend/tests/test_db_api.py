@@ -1,6 +1,6 @@
-"""Сквозные тесты на настоящей PostgreSQL. Запускаются, только если задана BOOKNEST_TEST_DATABASE_URL
-(база с применёнными миграциями: `alembic upgrade head`). Таблицы очищаются и заполняются db/seed.sql перед каждым тестом.
-НЕ указывайте рабочую базу: тесты стирают данные."""
+"""Сквозные API-тесты на настоящей PostgreSQL. Запускаются, только если задана BOOKNEST_TEST_DATABASE_URL
+(ОТДЕЛЬНАЯ база с применёнными миграциями: `alembic upgrade head`). Один раз на сессию база очищается и заполняется
+db/seed.sql; каждый тест идёт в транзакции, которая откатывается. НЕ указывайте рабочую базу: она будет очищена."""
 
 import os
 from pathlib import Path
@@ -26,38 +26,50 @@ NEW = {
 }
 
 
-@pytest.fixture
-def engine():
-    from sqlalchemy import create_engine
+PASSWORD = "Книга2026"
+SECRET = "0123456789abcdef0123456789abcdefXY"
+
+
+@pytest.fixture(scope="session")
+def db_engine():
+    """Один раз на сессию: чистая тестовая БД с seed и двумя пользователями-с-паролем. Дальше тесты ничего не коммитят."""
+    from sqlalchemy import create_engine, text
+
+    from app.core.security import hash_password
 
     engine = create_engine(URL)
     with engine.begin() as conn:
         conn.exec_driver_sql("TRUNCATE loans, profiles, users, book_genres, books, genres, authors RESTART IDENTITY CASCADE")
         conn.exec_driver_sql(SEED.read_text(encoding="utf-8"))
-    yield engine
-    engine.dispose()
-
-
-PASSWORD = "Книга2026"
-SECRET = "0123456789abcdef0123456789abcdefXY"
-
-
-@pytest.fixture
-def app(engine):
-    from sqlalchemy import text
-
-    from app.config import Settings
-    from app.core.security import hash_password
-    from app.db.session import make_session_factory
-    from app.main import create_app
-
-    with engine.begin() as conn:  # два пользователя с паролем: у seed-читателей пароля нет
-        for email, role in (("lib@example.com", "librarian"), ("member@example.com", "member")):
+        for email, role in (("lib@example.com", "librarian"), ("member@example.com", "member")):  # у seed-читателей пароля нет
             conn.execute(
                 text("INSERT INTO users (email, full_name, password_hash, role) VALUES (:e, :n, :h, :r)"),
                 {"e": email, "n": "Тест Тестов", "h": hash_password(PASSWORD), "r": role},
             )
-    return create_app(Settings(database_url=URL, secret_key=SECRET), make_session_factory(engine))
+    yield engine
+    engine.dispose()
+
+
+@pytest.fixture
+def connection(db_engine):
+    """Изоляция транзакцией: весь тест идёт во внешней транзакции, которая откатывается. commit() в сервисах
+    закрывает только SAVEPOINT, поэтому порядок тестов и повторный прогон не влияют на результат."""
+    conn = db_engine.connect()
+    outer = conn.begin()
+    yield conn
+    outer.rollback()
+    conn.close()
+
+
+@pytest.fixture
+def app(connection):
+    from sqlalchemy.orm import sessionmaker
+
+    from app.config import Settings
+    from app.main import create_app
+
+    factory = sessionmaker(bind=connection, expire_on_commit=False, join_transaction_mode="create_savepoint")
+    return create_app(Settings(database_url=URL, secret_key=SECRET), factory)
 
 
 def _login(app, email):
@@ -149,11 +161,11 @@ def test_loan_404_and_overdue_filter(client):
     assert client.get("/api/v1/loans", params={"status": "overdue"}).json()["total"] == 5
 
 
-def test_no_n_plus_one_on_book_list(client, engine):
+def test_no_n_plus_one_on_book_list(client, connection):
     from sqlalchemy import event
 
     statements: list[str] = []
-    event.listen(engine, "before_cursor_execute", lambda *a: statements.append(a[2]))
+    event.listen(connection, "before_cursor_execute", lambda *a: statements.append(a[2]))
     assert client.get("/api/v1/books", params={"size": 30}).status_code == 200
     # count + книги + selectinload(author) + selectinload(genre_links) + selectinload(genre): число не растёт с размером страницы
     assert len(statements) <= 6, statements
@@ -191,3 +203,55 @@ def test_register_makes_member_and_hides_hash(guest):
     created = guest.post("/api/v1/auth/register", json=body)
     assert created.status_code == 201 and created.json()["role"] == "member" and "password" not in str(created.json()).lower()
     assert guest.post("/api/v1/auth/register", json=body).status_code == 409
+
+
+# ---- ЛР 10: единый формат ошибки ----
+def _assert_error(response, status, code):
+    body = response.json()
+    assert response.status_code == status and set(body) == {"code", "message", "details", "request_id"}
+    assert body["code"] == code and isinstance(body["details"], list)
+    assert body["request_id"] == response.headers["x-request-id"]  # id из тела совпадает с заголовком — по нему ищут запись в логе
+    assert "Traceback" not in response.text
+    return body
+
+
+def test_every_error_status_uses_one_format(client, guest, member):
+    _assert_error(client.get("/api/v1/books/99999"), 404, "not_found")
+    _assert_error(client.get("/api/v1/no-such-route"), 404, "not_found")
+    _assert_error(guest.post("/api/v1/books", json=NEW), 401, "unauthorized")
+    _assert_error(member.post("/api/v1/books", json=NEW), 403, "forbidden")
+    client.post("/api/v1/books", json=NEW)
+    _assert_error(client.post("/api/v1/books", json=NEW), 409, "conflict")
+    invalid = _assert_error(client.post("/api/v1/books", json={"title": ""}), 422, "validation_error")
+    assert {tuple(d["loc"])[:2] for d in invalid["details"]} >= {("body", "title"), ("body", "authorId")}
+    assert all(set(d) == {"loc", "msg", "type"} for d in invalid["details"])  # input не возвращается
+
+
+def test_client_request_id_is_echoed(client):
+    response = client.get("/api/v1/books/99999", headers={"X-Request-ID": "demo-req-0001"})
+    assert response.headers["x-request-id"] == response.json()["request_id"] == "demo-req-0001"
+
+
+def test_isolation_a_creates_book(client):
+    assert client.post("/api/v1/books", json=NEW).status_code == 201
+    assert client.get("/api/v1/books").json()["total"] == 31
+
+
+def test_isolation_b_sees_clean_catalog(client):
+    # выполняется до или после test_isolation_a — результат один и тот же: прежний 201 не оставил следов
+    assert client.get("/api/v1/books").json()["total"] == 30
+    assert client.post("/api/v1/books", json=NEW).status_code == 201
+
+
+def test_full_scenario_member_and_librarian(guest, client):
+    reg = {"email": "flow@example.com", "fullName": "Сквозной Сценарий", "password": PASSWORD}
+    assert guest.post("/api/v1/auth/register", json=reg).status_code == 201
+    token = guest.post("/api/v1/auth/token", data={"username": reg["email"], "password": PASSWORD}).json()["access_token"]
+    guest.headers["Authorization"] = f"Bearer {token}"
+    assert guest.get("/api/v1/books").json()["total"] == 30
+    book = client.post("/api/v1/books", json=NEW).json()  # создаёт библиотекарь
+    assert client.patch(f"/api/v1/books/{book['id']}", json={"title": "Мастер и Маргарита. Издание 2"}).status_code == 200
+    loan = guest.post("/api/v1/loans", json={"bookId": book["id"]})
+    assert loan.status_code == 201
+    assert guest.get(f"/api/v1/books/{book['id']}").json()["copiesAvailable"] == NEW["copiesTotal"] - 1
+    assert guest.patch(f"/api/v1/loans/{loan.json()['id']}", json={"returned": True}).json()["status"] == "returned"

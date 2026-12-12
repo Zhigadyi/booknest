@@ -24,7 +24,7 @@ from app.services.books import BookService
 from app.services.loans import LoanService
 from app.services.users import UserService
 
-# auto_error=False: без токена отвечаем сами — 401 в нашем формате {"detail": ...} с заголовком WWW-Authenticate
+# auto_error=False: без токена отвечаем сами — 401 в едином формате ошибки с заголовком WWW-Authenticate
 oauth2_scheme = OAuth2PasswordBearer(tokenUrl="/api/v1/auth/token", auto_error=False)
 
 

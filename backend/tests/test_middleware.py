@@ -15,7 +15,7 @@ async def _call(app, path="/x"):
     async def send(message):
         sent.append(message)
 
-    await RequestLoggingMiddleware(app)({"type": "http", "method": "GET", "path": path}, receive, send)
+    await RequestLoggingMiddleware(app)({"type": "http", "method": "GET", "path": path, "headers": []}, receive, send)
     return sent
 
 
@@ -51,3 +51,34 @@ def test_non_http_scopes_pass_through():
 
     asyncio.run(RequestLoggingMiddleware(app)({"type": "lifespan"}, None, None))
     assert called == ["lifespan"]
+
+
+# ---- ЛР 10: request_id и единый формат ошибки ----
+def test_request_id_generated_and_returned_in_header(caplog):
+    from app.core.logging import RequestIdFilter
+
+    caplog.set_level(logging.INFO, logger="booknest.access")
+    caplog.handler.addFilter(RequestIdFilter())
+    sent = asyncio.run(_call(ok_app))
+    rid = dict(sent[0]["headers"])[b"x-request-id"].decode()
+    assert len(rid) == 32
+    assert rid in caplog.handler.format(caplog.records[-1]) or caplog.records[-1].request_id == rid
+
+
+def test_safe_incoming_request_id_is_kept_and_unsafe_replaced():
+    from app.core.request_context import new_request_id
+
+    assert new_request_id("abc-12345678") == "abc-12345678"
+    for bad in ("short", "x" * 80, "evil\nid-12345678", "a b c d e f g h", None, ""):
+        out = new_request_id(bad)
+        assert out != bad and len(out) == 32
+
+
+def test_error_body_has_four_fields_and_list_details():
+    from app.core.error_body import error_body, validation_details
+
+    body = error_body(409, "Дубликат", "rid1")
+    assert body == {"code": "conflict", "message": "Дубликат", "details": [], "request_id": "rid1"}
+    assert error_body(500, "x", "r")["code"] == "internal_error"
+    raw = [{"loc": ("body", "pw"), "msg": "short", "type": "string_too_short", "input": "секретный-пароль", "ctx": {"min": 8}}]
+    assert validation_details(raw) == [{"loc": ["body", "pw"], "msg": "short", "type": "string_too_short"}]

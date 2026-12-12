@@ -53,16 +53,25 @@ class UnprocessableError(AppError):
         self.loc = loc
 
 
-class ErrorMessage(BaseModel):
-    """Тело ошибок 404 и 409."""
+class ErrorDetail(BaseModel):
+    loc: list[str | int] = Field(examples=[["body", "isbn"]])
+    msg: str
+    type: str
 
-    detail: str = Field(examples=["Книга не найдена"])
+
+class ErrorMessage(BaseModel):
+    """Единое тело любой ошибки API."""
+
+    code: str = Field(examples=["not_found"])
+    message: str = Field(examples=["Книга не найдена"])
+    details: list[ErrorDetail] = Field(default_factory=list)
+    request_id: str = Field(examples=["3f2b8c1e9d7a4f60b5c2e18a9d04c7ab"])
 
 
 # Описания возможных ответов для Swagger UI (подключаются в декораторах эндпоинтов)
 NOT_FOUND: dict[int | str, dict[str, Any]] = {404: {"model": ErrorMessage, "description": "Запись не найдена"}}
 CONFLICT: dict[int | str, dict[str, Any]] = {409: {"model": ErrorMessage, "description": "Конфликт данных"}}
 
-UNPROCESSABLE: dict[int | str, dict[str, Any]] = {422: {"description": "Нарушены ограничения полей или правила"}}
+UNPROCESSABLE: dict[int | str, dict[str, Any]] = {422: {"model": ErrorMessage, "description": "Нарушены ограничения полей или правила"}}
 UNAUTHORIZED: dict[int | str, dict[str, Any]] = {401: {"model": ErrorMessage, "description": "Нет токена или он недействителен"}}
 FORBIDDEN: dict[int | str, dict[str, Any]] = {403: {"model": ErrorMessage, "description": "Недостаточно прав (нужна роль librarian)"}}

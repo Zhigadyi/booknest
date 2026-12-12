@@ -1,7 +1,7 @@
 import { useCallback } from 'react';
 import { Link, useNavigate, useParams } from 'react-router-dom';
-import { getBook } from '../api/books';
-import { createBook, updateBook } from '../api/library';
+import { listAuthors } from '../api/authors';
+import { createBook, getBook, updateBook } from '../api/books';
 import { BookForm } from '../features/book-form/BookForm';
 import type { FormMode } from '../features/book-form/BookForm';
 import { useDocumentTitle } from '../shared/hooks/useDocumentTitle';
@@ -20,22 +20,26 @@ export function BookFormPage({ mode }: BookFormPageProps) {
   const { bookId = '' } = useParams();
   const navigate = useNavigate();
 
-  // в режиме создания загружать нечего (null → запрос не выполняется)
-  const loader = useCallback((signal: AbortSignal) => getBook(bookId, signal), [bookId]);
-  const existing = useFetch(mode === 'edit' ? loader : null);
+  // Авторы нужны для выбора; в режиме редактирования заодно грузится сама книга
+  const loader = useCallback(
+    async (signal: AbortSignal) => ({
+      authors: await listAuthors(signal),
+      book: mode === 'edit' ? await getBook(bookId, signal) : null,
+    }),
+    [bookId, mode],
+  );
+  const loaded = useFetch(loader);
 
-  // Книга из Open Library (id вида OL…W) в собственной базе не хранится: «редактирование» создаёт её копию.
-  const ownRecord = /^\d+$/.test(bookId);
   // после успеха — переход на созданную/изменённую запись; ошибки пробрасываются форме
   const save = async (draft: BookDraft): Promise<void> => {
-    const saved = mode === 'edit' && ownRecord ? await updateBook(bookId, draft) : await createBook(draft);
+    const saved = mode === 'edit' ? await updateBook(bookId, draft) : await createBook(draft);
     navigate(`/books/${encodeURIComponent(saved.id)}`);
   };
 
-  if (existing.loading) return <Spinner label="Загрузка… Получаем данные книги" />;
-  if (existing.error) {
-    const { title, hint } = errorText(existing.error);
-    return <ErrorBox title={title} hint={hint} onRetry={existing.error.status === 404 ? undefined : existing.retry} />;
+  if (loaded.loading) return <Spinner label="Загрузка… Получаем данные для формы" />;
+  if (loaded.error) {
+    const { title, hint } = errorText(loaded.error);
+    return <ErrorBox title={title} hint={hint} onRetry={loaded.error.status === 404 ? undefined : loaded.retry} />;
   }
   return (
     <>
@@ -43,8 +47,7 @@ export function BookFormPage({ mode }: BookFormPageProps) {
         <Link to={mode === 'edit' ? `/books/${encodeURIComponent(bookId)}` : '/books'}>← Назад</Link>
       </nav>
       <h1>{mode === 'create' ? 'Добавить книгу' : 'Редактировать книгу'}</h1>
-      {mode === 'edit' && !ownRecord ? <p>Это книга из Open Library: сохранение создаст собственную запись в библиотеке BookNest.</p> : null}
-      <BookForm key={bookId || 'new'} mode={mode} defaultValues={existing.data?.draft ?? {}} onSubmit={save} />
+      <BookForm key={bookId || 'new'} mode={mode} authors={loaded.data?.authors ?? []} defaultValues={loaded.data?.book?.draft ?? {}} onSubmit={save} />
     </>
   );
 }

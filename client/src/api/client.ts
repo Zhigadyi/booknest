@@ -1,5 +1,5 @@
 // Единственное место, где вызывается fetch.
-import { API_BASE, LIBRARY_API, TIMEOUT_MS } from '../shared/config';
+import { LIBRARY_API, TIMEOUT_MS } from '../shared/config';
 import { ApiError, isAbortError } from '../shared/lib/errors';
 import { session } from '../shared/lib/session';
 
@@ -8,7 +8,7 @@ type Params = Record<string, string | number | undefined>;
 // Заголовки для всех запросов. Authorization добавляется только здесь (перехватчик ниже) и только для собственного API
 const DEFAULT_HEADERS: Record<string, string> = { Accept: 'application/json' };
 
-export function buildUrl(path: string, params: Params = {}, base: string = API_BASE): URL {
+export function buildUrl(path: string, params: Params = {}, base: string = LIBRARY_API): URL {
   // base может быть относительным (/api/v1) — тогда достраиваем до origin страницы
   const url = new URL(base.replace(/\/+$/, '') + path, window.location.origin);
   const query = new URLSearchParams();
@@ -30,8 +30,8 @@ interface RequestOptions {
   auth?: boolean; // false — не добавлять токен и не пытаться обновлять его (сам вход, регистрация, обновление)
 }
 
-// Токен — только для собственного backend: Open Library и любые чужие адреса его не получают
-const isOwnApi = (base: string | undefined): boolean => base === LIBRARY_API;
+// Собственным считается только адрес по умолчанию; чужой (другой base) токен не получает
+const isOwnApi = (base: string | undefined): boolean => (base ?? LIBRARY_API) === LIBRARY_API;
 
 let refreshing: Promise<boolean> | null = null;
 
@@ -41,7 +41,7 @@ function refreshAccess(): Promise<boolean> {
     const tokens = session.get();
     if (!tokens) return false;
     try {
-      const data = (await request('/auth/refresh', { base: LIBRARY_API, method: 'POST', json: { refresh_token: tokens.refresh }, auth: false })) as {
+      const data = (await request('/auth/refresh', { method: 'POST', json: { refresh_token: tokens.refresh }, auth: false })) as {
         access_token?: unknown;
       };
       if (typeof data.access_token !== 'string') return false;
@@ -104,7 +104,10 @@ async function send(
     // fetch не бросает исключение на 404/500 — проверяем сами; тело ошибки сохраняем для 422/409
     if (!response.ok) {
       const body = (await response.json().catch(() => undefined)) as unknown;
-      throw new ApiError(`HTTP ${response.status}`, 'http', response.status, body);
+      const requestId = response.headers.get('X-Request-ID');
+      // номер запроса из заголовка подставляем, если тело не в едином формате (ответ прокси, чужая ошибка)
+      const known = typeof body === 'object' && body !== null && 'request_id' in body;
+      throw new ApiError(`HTTP ${response.status}`, 'http', response.status, known || !requestId ? body : { ...(body as object), request_id: requestId });
     }
     if (response.status === 204) return undefined; // DELETE без тела
     try {

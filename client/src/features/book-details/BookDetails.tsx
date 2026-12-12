@@ -1,6 +1,9 @@
+import { useState } from 'react';
 import { Link } from 'react-router-dom';
-import { coverUrl } from '../../api/books';
+import { takeBook } from '../../api/loans';
+import { ApiError, errorText } from '../../shared/lib/errors';
 import type { BookView } from '../../shared/types';
+import { Button } from '../../shared/ui/Button';
 import { useAuth } from '../auth/AuthContext';
 import { canManageCatalog } from '../auth/roles';
 
@@ -8,15 +11,31 @@ interface BookDetailsProps {
   book: BookView;
 }
 
+type LoanState = { kind: 'idle' } | { kind: 'busy' } | { kind: 'done' } | { kind: 'error'; text: string };
+
 export function BookDetails({ book }: BookDetailsProps) {
   const { user } = useAuth();
-  const cover = coverUrl(book.cover, 'L');
+  const [loan, setLoan] = useState<LoanState>({ kind: 'idle' });
+
+  const left = book.copiesAvailable - (loan.kind === 'done' ? 1 : 0); // после выдачи показываем уменьшенное число без перезагрузки
+
+  const take = async () => {
+    setLoan({ kind: 'busy' });
+    try {
+      await takeBook(Number(book.id));
+      setLoan({ kind: 'done' });
+    } catch (error) {
+      const info = error instanceof ApiError ? errorText(error) : { title: 'Ошибка', hint: 'Повторите попытку.' };
+      setLoan({ kind: 'error', text: `${info.title}. ${info.hint}` });
+    }
+  };
+
   return (
     <article className="book">
       <h1 className="book__title">{book.title}</h1>
       <figure className="book__figure">
-        <div className={cover ? 'book__cover' : 'book__cover cover--empty'}>
-          {cover ? <img className="cover__img" src={cover} alt={`Обложка: ${book.title}`} width={180} height={270} /> : <span className="cover__title">{book.title}</span>}
+        <div className="book__cover cover--empty">
+          <span className="cover__title">{book.title}</span>
         </div>
       </figure>
       <div className="book__body">
@@ -35,18 +54,29 @@ export function BookDetails({ book }: BookDetailsProps) {
             ))}
           </dl>
         </section>
-        {book.tags.length > 0 ? (
-          <section className="section">
-            <h2 className="section__title">Темы</h2>
-            <ul className="tags">
-              {book.tags.map((tag) => (
-                <li className="tags__item" key={tag}>
-                  {tag}
-                </li>
-              ))}
-            </ul>
-          </section>
-        ) : null}
+        <section className="section" aria-labelledby="loan-title">
+          <h2 className="section__title" id="loan-title">
+            Взять книгу
+          </h2>
+          {user ? (
+            <>
+              <Button onClick={() => void take()} disabled={loan.kind === 'busy' || loan.kind === 'done' || left < 1}>
+                {loan.kind === 'busy' ? 'Оформляем…' : 'Взять книгу'}
+              </Button>
+              {left < 1 ? <p>Свободных экземпляров нет.</p> : null}
+              {loan.kind === 'done' ? (
+                <p role="status">
+                  Книга выдана. <Link to="/loans">Мои выдачи</Link>
+                </p>
+              ) : null}
+              {loan.kind === 'error' ? <p role="alert">{loan.text}</p> : null}
+            </>
+          ) : (
+            <p>
+              <Link to="/login">Войдите</Link>, чтобы взять книгу.
+            </p>
+          )}
+        </section>
         {canManageCatalog(user) ? (
           <p>
             <Link className="button button--secondary" to={`/books/${encodeURIComponent(book.id)}/edit`}>

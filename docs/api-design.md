@@ -24,7 +24,7 @@
 - `page ≥ 1`, `1 ≤ size ≤ 100`, по умолчанию 1 и 20 (зависимость `pagination_params`, общая для книг, авторов и книг автора).
 - `sort` — поля через запятую, «-» — по убыванию (`-year,title`); допустимые поля фиксированы, повтор поля и неизвестное поле дают 422.
 - `q` ищет по названию и имени автора без учёта регистра.
-- Ошибки: 404/409 → `{"detail": "текст"}`; 422 → `{"detail": [{loc, msg, type}]}` (формат Pydantic, на него опирается форма клиента). 500 → `{"detail": "Внутренняя ошибка сервера"}`, подробности только в логе.
+- Ошибки (с ЛР 10 единый формат для всех статусов): `{"code", "message", "details", "request_id"}`. `code` — машинное имя (`not_found`, `conflict`, `validation_error`, `unauthorized`, `forbidden`, `too_many_requests`, `internal_error`), `message` — текст для человека, `details` — всегда список (для 422 — `{loc, msg, type}` по полям), `request_id` совпадает с заголовком `X-Request-ID` и записью в логе. 500 — «Внутренняя ошибка сервера», трассировка только в логе.
 
 ## Модели
 - `Book`: id, title, authorId, isbn (13 цифр, контрольная цифра; хранится без дефисов), year (1450…текущий), genre (`fiction|science_fiction|detective|poetry|science`), pages, copiesTotal, copiesAvailable (≤ copiesTotal), description, createdAt.

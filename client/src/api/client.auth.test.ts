@@ -10,14 +10,14 @@ interface Call {
 }
 
 const calls: Call[] = [];
-let handler: (call: Call) => { status: number; body?: unknown };
+let handler: (call: Call) => { status: number; body?: unknown; headers?: Record<string, string> };
 
 (globalThis as unknown as { window: unknown }).window = { location: { origin: 'http://localhost:5173', search: '' } };
 (globalThis as unknown as { fetch: unknown }).fetch = (url: URL, init: { method: string; headers: Record<string, string>; body?: string }) => {
   const call: Call = { url: url.toString(), method: init.method, headers: init.headers, body: init.body };
   calls.push(call);
-  const { status, body } = handler(call);
-  return Promise.resolve({ ok: status >= 200 && status < 300, status, json: () => Promise.resolve(body) });
+  const { status, body, headers } = handler(call);
+  return Promise.resolve({ ok: status >= 200 && status < 300, status, headers: new Headers(headers), json: () => (body === undefined ? Promise.reject(new Error('no body')) : Promise.resolve(body)) });
 };
 
 const { request } = await import('./client.ts');
@@ -37,10 +37,9 @@ test('токен добавляется к запросам собственно
   assert.equal(calls[0]?.headers.Authorization, 'Bearer ACCESS');
 });
 
-test('токен НЕ уходит на сторонний API (Open Library)', async () => {
+test('токен НЕ уходит на сторонний адрес', async () => {
   session.set({ access: 'ACCESS', refresh: 'REFRESH' });
   handler = () => ({ status: 200, body: {} });
-  await request('/search.json');
   await request('/search.json', { base: 'https://evil.example' });
   assert.ok(calls.every((call) => call.headers.Authorization === undefined));
 });
@@ -121,4 +120,9 @@ test('403 не приводит к выходу из системы', async () =
   handler = () => ({ status: 403, body: { detail: 'Недостаточно прав' } });
   await assert.rejects(request('/books', { base: LIBRARY_API, method: 'POST', json: {} }), { status: 403 });
   assert.deepEqual(session.get(), { access: 'A', refresh: 'R' });
+});
+
+test('номер запроса из заголовка X-Request-ID попадает в ошибку, если тело не в едином формате', async () => {
+  handler = () => ({ status: 502, body: undefined, headers: { 'X-Request-ID': 'proxy-req-0001' } });
+  await assert.rejects(request('/books'), (error: { requestId?: string | null }) => error.requestId === 'proxy-req-0001');
 });

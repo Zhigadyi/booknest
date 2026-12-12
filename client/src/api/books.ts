@@ -1,126 +1,96 @@
-import { COVERS_BASE, GENRES, MIN_QUERY, PAGE_SIZE } from '../shared/config';
-import { ApiError, isAbortError } from '../shared/lib/errors';
-import type { Book, BookView, SearchParams, SearchResult } from '../shared/types';
+// Каталог — только собственный API (контракт: backend/app/schemas/book.py). Тела запросов и ответов — camelCase.
+import { GENRES, PAGE_SIZE } from '../shared/config';
+import { ApiError } from '../shared/lib/errors';
+import type { Author, Book, BookDraft, BookView, SearchParams, SearchResult } from '../shared/types';
+import { listAuthors } from './authors';
 import { request } from './client';
-import { getLibraryBook } from './library';
 
-// Форма ответа Open Library по документации; все поля необязательны — читаем защитно
-interface RawDoc {
-  key?: string;
-  title?: string;
-  author_name?: string[];
-  first_publish_year?: number;
-  cover_i?: number;
-  ratings_average?: number;
-  has_fulltext?: boolean;
+export interface RawBook {
+  id: number;
+  title: string;
+  authorId: number;
+  isbn: string;
+  year: number;
+  genre: string;
+  pages: number;
+  copiesTotal: number;
+  copiesAvailable: number;
+  description: string;
 }
-interface RawSearch {
-  numFound?: number;
-  docs?: RawDoc[];
-}
-
-export function coverUrl(coverId: number | null, size: 'S' | 'M' | 'L' = 'M'): string | null {
-  return coverId !== null && Number.isInteger(coverId) && coverId > 0 ? `${COVERS_BASE}/b/id/${coverId}-${size}.jpg` : null;
+interface RawPage {
+  items: RawBook[];
+  total: number;
 }
 
-export function buildQuery({ query, genre, onlyFulltext }: Pick<SearchParams, 'query' | 'genre' | 'onlyFulltext'>): string {
-  let q = query.trim();
-  const subject = GENRES.find((item) => item.id === genre)?.subject;
-  if (subject) q += ` subject:"${subject}"`;
-  if (onlyFulltext) q += ' has_fulltext:true';
-  return q;
-}
+const genreLabel = (id: string): string => GENRES.find((item) => item.id === id)?.label ?? id;
+const authorName = (authors: readonly Author[], id: number): string => authors.find((a) => a.id === id)?.name ?? `Автор №${id}`;
 
-function mapDoc(doc: RawDoc & { key: string; title: string }): Book {
+export function toBook(raw: RawBook, authors: readonly Author[]): Book {
   return {
-    id: doc.key.split('/').pop() ?? doc.key,
-    title: doc.title,
-    author: doc.author_name?.length ? doc.author_name.slice(0, 2).join(', ') : 'Автор не указан',
-    year: Number.isInteger(doc.first_publish_year) ? (doc.first_publish_year ?? null) : null,
-    rating: typeof doc.ratings_average === 'number' ? doc.ratings_average : null,
-    cover: Number.isInteger(doc.cover_i) ? (doc.cover_i ?? null) : null,
-    fulltext: doc.has_fulltext === true,
+    id: String(raw.id),
+    title: raw.title,
+    author: authorName(authors, raw.authorId),
+    year: raw.year,
+    genre: genreLabel(raw.genre),
+    copiesAvailable: raw.copiesAvailable,
+    copiesTotal: raw.copiesTotal,
   };
+}
+
+export function toBookView(raw: RawBook, authors: readonly Author[]): BookView {
+  return {
+    id: String(raw.id),
+    title: raw.title,
+    description: raw.description,
+    author: authorName(authors, raw.authorId),
+    copiesAvailable: raw.copiesAvailable,
+    copiesTotal: raw.copiesTotal,
+    facts: [
+      { label: 'Автор', value: authorName(authors, raw.authorId) },
+      { label: 'ISBN', value: raw.isbn },
+      { label: 'Год издания', value: String(raw.year) },
+      { label: 'Жанр', value: genreLabel(raw.genre) },
+      { label: 'Страниц', value: String(raw.pages) },
+      { label: 'Экземпляры', value: `доступно ${raw.copiesAvailable} из ${raw.copiesTotal}` },
+    ],
+    draft: {
+      title: raw.title,
+      authorId: raw.authorId,
+      isbn: raw.isbn,
+      year: raw.year,
+      genre: raw.genre as BookDraft['genre'], // сервер отдаёт только значения из того же перечня
+      pages: raw.pages,
+      copiesTotal: raw.copiesTotal,
+      description: raw.description,
+    },
+  };
+}
+
+// Параметры запроса — snake_case, как в контракте списка
+export function buildBookQuery({ query, genre, availableOnly, sort, page }: SearchParams) {
+  return { q: query.trim(), genre, available_only: availableOnly ? 'true' : '', sort, page, size: PAGE_SIZE };
 }
 
 export async function searchBooks(params: SearchParams, signal?: AbortSignal): Promise<SearchResult> {
-  if (params.query.trim().length < MIN_QUERY) return { books: [], total: 0 };
-  // граница доверия: JSON приводим к описанному выше интерфейсу, обязательные поля проверяем ниже
-  const data = (await request('/search.json', {
-    params: {
-      q: buildQuery(params),
-      page: params.page,
-      limit: PAGE_SIZE,
-      sort: params.sort,
-      fields: 'key,title,author_name,first_publish_year,cover_i,ratings_average,has_fulltext',
-    },
-    signal,
-  })) as RawSearch;
-
-  const books: Book[] = [];
-  for (const doc of data.docs ?? []) {
-    if (doc.key && doc.title) books.push(mapDoc({ ...doc, key: doc.key, title: doc.title }));
-  }
-  return { books, total: Number(data.numFound) || 0 };
+  const [data, authors] = await Promise.all([
+    request('/books', { params: buildBookQuery(params), signal }) as Promise<RawPage>,
+    listAuthors(signal),
+  ]);
+  return { books: data.items.map((raw) => toBook(raw, authors)), total: data.total };
 }
 
-// ---- детали ----
-const WORK_ID = /^OL\d+W$/;
-export const isWorkId = (id: string): boolean => WORK_ID.test(id);
-
-interface RawWork {
-  title?: string;
-  description?: string | { value?: string };
-  subjects?: string[];
-  covers?: number[];
-  first_publish_date?: string;
-  authors?: { author?: { key?: string } }[];
-}
-interface RawRatings {
-  summary?: { average?: number; count?: number };
-}
-
-async function getOpenLibraryBook(id: string, signal?: AbortSignal): Promise<BookView> {
-  // независимые запросы — параллельно; рейтинг необязателен, его сбой не ломает страницу
-  const [work, ratings] = (await Promise.all([
-    request(`/works/${id}.json`, { signal }),
-    request(`/works/${id}/ratings.json`, { signal }).catch((error: unknown) => {
-      if (isAbortError(error)) throw error;
-      return null;
-    }),
-  ])) as [RawWork, RawRatings | null];
-
-  const keys = (work.authors ?? []).map((entry) => entry.author?.key).filter((key): key is string => Boolean(key)).slice(0, 3);
-  const settled = await Promise.allSettled(keys.map((key) => request(`${key}.json`, { signal })));
-  if (signal?.aborted) throw new DOMException('Aborted', 'AbortError');
-  const authors = settled.flatMap((item) =>
-    item.status === 'fulfilled' && typeof (item.value as { name?: unknown }).name === 'string' ? [(item.value as { name: string }).name] : [],
-  );
-
-  const description = typeof work.description === 'string' ? work.description : (work.description?.value ?? '');
-  const year = Number(/\d{4}/.exec(work.first_publish_date ?? '')?.[0]);
-  const average = ratings?.summary?.average;
-  const facts = [
-    { label: 'Автор', value: authors.join(', ') || 'Не указан' },
-    { label: 'Первая публикация', value: work.first_publish_date ?? 'Неизвестно' },
-    { label: 'Рейтинг', value: ratings?.summary?.count && typeof average === 'number' ? `★ ${average.toFixed(1)} (${ratings.summary.count})` : 'Нет оценок' },
-  ];
-  return {
-    id,
-    source: 'openlibrary',
-    title: work.title ?? 'Без названия',
-    description,
-    authors,
-    cover: Number.isInteger(work.covers?.[0]) ? (work.covers?.[0] ?? null) : null,
-    facts,
-    tags: (work.subjects ?? []).slice(0, 8).map(String),
-    draft: { title: work.title ?? '', author: authors.join(', '), description: description.slice(0, 2000), ...(Number.isInteger(year) ? { year } : {}) },
-  };
-}
-
-// Диспетчер: OL…W — Open Library, число — собственный API, остальное — 404 без запроса
 export async function getBook(id: string, signal?: AbortSignal): Promise<BookView> {
-  if (isWorkId(id)) return getOpenLibraryBook(id, signal);
-  if (/^\d+$/.test(id)) return getLibraryBook(id, signal);
-  throw new ApiError('Некорректный идентификатор', 'http', 404);
+  if (!/^\d+$/.test(id)) throw new ApiError('Некорректный идентификатор', 'http', 404);
+  const [raw, authors] = await Promise.all([request(`/books/${id}`, { signal }) as Promise<RawBook>, listAuthors(signal)]);
+  return toBookView(raw, authors);
+}
+
+export async function createBook(draft: BookDraft, signal?: AbortSignal): Promise<{ id: string }> {
+  const raw = (await request('/books', { method: 'POST', json: draft, signal })) as RawBook;
+  return { id: String(raw.id) };
+}
+
+export async function updateBook(id: string, draft: BookDraft, signal?: AbortSignal): Promise<{ id: string }> {
+  const raw = (await request(`/books/${id}`, { method: 'PATCH', json: draft, signal })) as RawBook;
+  return { id: String(raw.id) };
 }

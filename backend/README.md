@@ -20,7 +20,7 @@ uvicorn app.main:app_factory --factory --reload --port 8000    # http://localhos
 ## Проверки
 ```
 pytest                                    # сервисы (фейки), схемы, ядро, контракт слоёв, middleware
-BOOKNEST_TEST_DATABASE_URL=postgresql+psycopg://...  pytest tests/test_db_api.py   # сквозные тесты на PostgreSQL (СТИРАЮТ данные базы!)
+BOOKNEST_TEST_DATABASE_URL=postgresql+psycopg://...  pytest tests/test_db_api.py   # API-тесты на отдельной PostgreSQL (база очищается; тесты идут в откатываемой транзакции)
 ruff check . && ruff format --check . && mypy app
 python scripts/export_openapi.py          # backend/openapi.json
 python scripts/check_migrations_sql.py    # SQL миграций на живой PostgreSQL без alembic (psql в PATH)

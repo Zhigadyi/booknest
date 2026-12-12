@@ -24,7 +24,7 @@ export function FiltersPanel({ filters, loading, canReset, onChange, onReset }: 
           name="q"
           type="search"
           autoComplete="off"
-          placeholder="Например, Bulgakov или Dune"
+          placeholder="Например, Герберт или Дюна"
           value={filters.query}
           onChange={(event: ChangeEvent<HTMLInputElement>) => onChange({ ...filters, query: event.target.value })}
         />
@@ -65,13 +65,13 @@ export function FiltersPanel({ filters, loading, canReset, onChange, onReset }: 
       </p>
       <p className="form__row form__row--inline">
         <input
-          id="only-free"
-          name="free"
+          id="only-available"
+          name="available"
           type="checkbox"
-          checked={filters.onlyFulltext}
-          onChange={(event: ChangeEvent<HTMLInputElement>) => onChange({ ...filters, onlyFulltext: event.target.checked })}
+          checked={filters.availableOnly}
+          onChange={(event: ChangeEvent<HTMLInputElement>) => onChange({ ...filters, availableOnly: event.target.checked })}
         />
-        <label htmlFor="only-free">Только с полным текстом</label>
+        <label htmlFor="only-available">Только доступные сейчас</label>
       </p>
       <p className="form__actions">
         <Button variant="secondary" disabled={!canReset} onClick={onReset}>

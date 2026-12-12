@@ -22,7 +22,7 @@ export function CatalogPage() {
 
   const debouncedQuery = useDebouncedValue(params.query, DEBOUNCE_MS);
   const result = useBooks({ ...params, query: debouncedQuery });
-  const status = viewStatus(result.loading, result.error, result.books, debouncedQuery);
+  const status = viewStatus(result.loading, result.error, result.books);
   const filters: Filters = params;
 
   const go = (next: CatalogParams, replace = false) => setSearch(toSearchParams(next), { replace });

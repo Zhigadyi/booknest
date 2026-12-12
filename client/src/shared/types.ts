@@ -1,52 +1,55 @@
 // Типы предметной области. Перечислимые значения — union-типы, а не string.
 export type GenreId = '' | 'fiction' | 'science_fiction' | 'detective' | 'poetry' | 'science';
-export type SortId = '' | 'new' | 'rating';
+export type SortId = '' | 'title' | 'year' | '-year';
 export type ErrorKind = 'network' | 'timeout' | 'http' | 'parse';
 export type ViewStatus = 'loading' | 'success' | 'empty' | 'error';
 
+// Книга в списке. id — строка: он идёт в адрес страницы; число появляется только на границе с API
 export interface Book {
   id: string;
   title: string;
   author: string;
   year: number | null;
-  rating: number | null;
-  cover: number | null;
-  fulltext: boolean;
+  genre: string;
+  copiesAvailable: number;
+  copiesTotal: number;
 }
 
-// В списке желаемого хранится снимок книги: данные приходят из сети, локального каталога нет
+// В списке желаемого хранится снимок книги (локальные данные, на сервер не отправляются)
 export type WishItem = Pick<Book, 'id' | 'title' | 'author' | 'year'>;
 
-// Черновик книги: то, что пользователь вводит в форму и отправляет собственному API
+export interface Author {
+  id: number;
+  name: string;
+}
+
+// То, что пользователь вводит в форму и отправляет API. copiesAvailable здесь нет: его вычисляет сервер
 export interface BookDraft {
   title: string;
-  author: string;
+  authorId: number;
   isbn: string;
   year: number;
   genre: Exclude<GenreId, ''>;
   pages: number;
   copiesTotal: number;
-  copiesAvailable: number;
   description: string;
 }
 
-// Единое представление книги для страницы деталей, независимо от источника (Open Library или свой API)
 export interface BookView {
   id: string;
-  source: 'openlibrary' | 'library';
   title: string;
   description: string;
-  authors: string[];
-  cover: number | null;
+  author: string;
+  copiesAvailable: number;
+  copiesTotal: number;
   facts: { label: string; value: string }[];
-  tags: string[];
   draft: Partial<BookDraft>; // для предзаполнения формы редактирования
 }
 
 export interface Filters {
   query: string;
   genre: GenreId;
-  onlyFulltext: boolean;
+  availableOnly: boolean;
   sort: SortId;
 }
 
@@ -57,6 +60,18 @@ export interface SearchParams extends Filters {
 export interface SearchResult {
   books: Book[];
   total: number;
+}
+
+export type LoanStatus = 'active' | 'overdue' | 'returned';
+export interface Loan {
+  id: number;
+  bookId: number;
+  bookTitle: string;
+  userId: number;
+  loanedAt: string;
+  dueAt: string;
+  returnedAt: string | null;
+  status: LoanStatus;
 }
 
 export interface ErrorText {

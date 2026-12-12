@@ -3,7 +3,6 @@ import { searchBooks } from '../../api/books';
 import { useFetch } from '../../shared/hooks/useFetch';
 import type { ApiError } from '../../shared/lib/errors';
 import type { Book, SearchParams } from '../../shared/types';
-import { isValidQuery } from './lib';
 
 export interface BooksResult {
   loading: boolean;
@@ -15,14 +14,13 @@ export interface BooksResult {
 
 const NONE: readonly Book[] = [];
 
-// Поиск книг поверх useFetch. Слишком короткий запрос запроса не порождает.
-export function useBooks({ query, genre, onlyFulltext, sort, page }: SearchParams): BooksResult {
-  const valid = isValidQuery(query);
+// Список книг с фильтрами поверх useFetch
+export function useBooks({ query, genre, availableOnly, sort, page }: SearchParams): BooksResult {
   const fetcher = useCallback(
-    (signal: AbortSignal) => searchBooks({ query, genre, onlyFulltext, sort, page }, signal),
-    [query, genre, onlyFulltext, sort, page],
+    (signal: AbortSignal) => searchBooks({ query, genre, availableOnly, sort, page }, signal),
+    [query, genre, availableOnly, sort, page],
   );
-  const state = useFetch(valid ? fetcher : null);
+  const state = useFetch(fetcher);
   return {
     loading: state.loading,
     error: state.error,

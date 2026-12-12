@@ -14,9 +14,9 @@ export const CONFLICT_FIELD: BookFieldName = 'isbn';
 const isFieldName = (value: unknown): value is BookFieldName => FIELD_NAMES.some((name) => name === value);
 const isRecord = (value: unknown): value is Record<string, unknown> => typeof value === 'object' && value !== null;
 
-// Формат 422 — как у FastAPI: { detail: [{ loc: ['body', 'isbn'], msg: '...' }, ...] }
+// Единый формат ошибки: { code, message, details: [{ loc: ['body', 'isbn'], msg }], request_id }
 function fromValidation(body: unknown): MappedErrors | null {
-  const detail = isRecord(body) ? body.detail : null;
+  const detail = isRecord(body) ? body.details : null;
   if (!Array.isArray(detail)) return null;
   const result: MappedErrors = { fields: {}, form: null };
   for (const entry of detail as unknown[]) {
@@ -36,9 +36,9 @@ export function mapServerErrors(error: unknown): MappedErrors {
     if (mapped) return mapped;
   }
   if (error.status === 409) {
-    const detail = isRecord(error.body) && typeof error.body.detail === 'string' ? error.body.detail : 'Такая запись уже существует';
+    const detail = error.serverMessage ?? 'Такая запись уже существует';
     return { fields: { [CONFLICT_FIELD]: detail }, form: null };
   }
-  const { title, hint } = errorText(error);
+  const { title, hint } = errorText(error); // сообщение сервера и request_id уже внутри hint
   return { fields: {}, form: `${title}. ${hint}` };
 }

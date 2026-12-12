@@ -6,6 +6,7 @@ import { ThemeProvider } from '../features/theme/ThemeContext';
 import { BookDetailsPage } from '../pages/BookDetailsPage';
 import { BookFormPage } from '../pages/BookFormPage';
 import { CatalogPage } from '../pages/CatalogPage';
+import { LoansPage } from '../pages/LoansPage';
 import { LoginPage } from '../pages/LoginPage';
 import { NotFoundPage } from '../pages/NotFoundPage';
 import { WishlistPage } from '../pages/WishlistPage';
@@ -27,6 +28,7 @@ export function App() {
               <Route path="books/:bookId" element={<BookDetailsPage />} />
               <Route element={<RequireAuth />}>
                 <Route path="wishlist" element={<WishlistPage />} />
+                <Route path="loans" element={<LoansPage />} />
               </Route>
               <Route path="login" element={<LoginPage />} />
               <Route path="*" element={<NotFoundPage />} />

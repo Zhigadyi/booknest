@@ -6,7 +6,7 @@ import { errorText } from '../../shared/lib/errors';
 import type { ApiError } from '../../shared/lib/errors';
 import type { Book, Filters, ViewStatus } from '../../shared/types';
 import { BookList } from './BookList';
-import { hasActiveFilters, isValidQuery, totalPages } from './lib';
+import { hasActiveFilters, totalPages } from './lib';
 import { Pager } from './Pager';
 
 interface ResultsViewProps {
@@ -27,7 +27,7 @@ interface ResultsViewProps {
 export function ResultsView(props: ResultsViewProps) {
   const { status, filters, books, total, page, error, wishedIds } = props;
 
-  if (status === 'loading') return <Spinner label="Загрузка… Ищем книги в Open Library" />;
+  if (status === 'loading') return <Spinner label="Загрузка… Получаем каталог" />;
   if (status === 'error' && error) {
     const { title, hint } = errorText(error);
     return <ErrorBox title={title} hint={hint} onRetry={props.onRetry} />;
@@ -41,11 +41,8 @@ export function ResultsView(props: ResultsViewProps) {
       </>
     );
   }
-  if (!isValidQuery(filters.query)) {
-    return <EmptyState title="Начните поиск" hint="Введите название или автора — минимум 2 символа." />;
-  }
   return (
-    <EmptyState title="Ничего не найдено" hint="Попробуйте другой запрос, другой жанр или снимите «только с полным текстом».">
+    <EmptyState title="Ничего не найдено" hint={hasActiveFilters(filters) ? 'Попробуйте другой запрос или снимите фильтры.' : 'В каталоге пока нет книг.'}>
       {hasActiveFilters(filters) ? <Button onClick={props.onReset}>Сбросить фильтры</Button> : null}
     </EmptyState>
   );

@@ -29,6 +29,13 @@ export function Header() {
               </NavLink>
             </li>
           ) : null}
+          {user ? (
+            <li className="nav__item">
+              <NavLink className={linkClass} to="/loans">
+                Мои выдачи
+              </NavLink>
+            </li>
+          ) : null}
           <li className="nav__item">
             <NavLink className={linkClass} to="/wishlist">
               Мой список <Badge tone="accent">{items.length}</Badge>

@@ -3,7 +3,7 @@ import { useRef } from 'react';
 import type { FormEvent } from 'react';
 import { useForm } from 'react-hook-form';
 import { GENRES } from '../../shared/config';
-import type { BookDraft } from '../../shared/types';
+import type { Author, BookDraft } from '../../shared/types';
 import { Button } from '../../shared/ui/Button';
 import { Field } from '../../shared/ui/Field';
 import { bookSchema, toDraft } from './schema';
@@ -15,11 +15,12 @@ export type FormMode = 'create' | 'edit';
 interface BookFormProps {
   mode: FormMode;
   defaultValues: Partial<BookFormValues>;
+  authors: readonly Author[];
   onSubmit: (draft: BookDraft) => Promise<void>;
 }
 
 // Один компонент в двух режимах: создание (пустые значения) и редактирование (предзаполнение)
-export function BookForm({ mode, defaultValues, onSubmit }: BookFormProps) {
+export function BookForm({ mode, defaultValues, authors, onSubmit }: BookFormProps) {
   const {
     register,
     handleSubmit,
@@ -51,8 +52,8 @@ export function BookForm({ mode, defaultValues, onSubmit }: BookFormProps) {
     }
   };
 
-  const text = (name: 'title' | 'author' | 'isbn') => register(name);
-  const num = (name: 'year' | 'pages' | 'copiesTotal' | 'copiesAvailable') => register(name, { valueAsNumber: true });
+  const text = (name: 'title' | 'isbn') => register(name);
+  const num = (name: 'year' | 'pages' | 'copiesTotal' | 'authorId') => register(name, { valueAsNumber: true });
 
   return (
     <form className="form" noValidate onSubmit={(event: FormEvent<HTMLFormElement>) => void onFormSubmit(event)} aria-busy={isSubmitting}>
@@ -66,8 +67,17 @@ export function BookForm({ mode, defaultValues, onSubmit }: BookFormProps) {
         <Field id="title" label="Название" error={errors.title?.message}>
           {(c) => <input className="form__control" type="text" {...c} {...text('title')} />}
         </Field>
-        <Field id="author" label="Автор" error={errors.author?.message}>
-          {(c) => <input className="form__control" type="text" {...c} {...text('author')} />}
+        <Field id="authorId" label="Автор" error={errors.authorId?.message}>
+          {(c) => (
+            <select className="form__control" {...c} {...num('authorId')}>
+              <option value="">— выберите —</option>
+              {authors.map((author) => (
+                <option key={author.id} value={author.id}>
+                  {author.name}
+                </option>
+              ))}
+            </select>
+          )}
         </Field>
         <Field id="isbn" label="ISBN-13" hint="Например, 978-0-306-40615-7" error={errors.isbn?.message}>
           {(c) => <input className="form__control" type="text" inputMode="numeric" {...c} {...text('isbn')} />}
@@ -92,9 +102,6 @@ export function BookForm({ mode, defaultValues, onSubmit }: BookFormProps) {
         </Field>
         <Field id="copiesTotal" label="Всего экземпляров" error={errors.copiesTotal?.message}>
           {(c) => <input className="form__control" type="number" {...c} {...num('copiesTotal')} />}
-        </Field>
-        <Field id="copiesAvailable" label="Доступно экземпляров" error={errors.copiesAvailable?.message}>
-          {(c) => <input className="form__control" type="number" {...c} {...num('copiesAvailable')} />}
         </Field>
         <Field id="description" label="Описание" error={errors.description?.message}>
           {(c) => <textarea className="form__control" rows={4} {...c} {...register('description')} />}

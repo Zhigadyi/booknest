@@ -1,10 +1,11 @@
 // Единственное место, где вызывается fetch.
-import { API_BASE, TIMEOUT_MS } from '../shared/config';
+import { API_BASE, LIBRARY_API, TIMEOUT_MS } from '../shared/config';
 import { ApiError, isAbortError } from '../shared/lib/errors';
+import { session } from '../shared/lib/session';
 
 type Params = Record<string, string | number | undefined>;
 
-// Заголовки для всех запросов — добавляются здесь и больше нигде (например, Authorization в ЛР 9)
+// Заголовки для всех запросов. Authorization добавляется только здесь (перехватчик ниже) и только для собственного API
 const DEFAULT_HEADERS: Record<string, string> = { Accept: 'application/json' };
 
 export function buildUrl(path: string, params: Params = {}, base: string = API_BASE): URL {
@@ -23,13 +24,60 @@ interface RequestOptions {
   signal?: AbortSignal;
   timeout?: number;
   base?: string;
-  method?: 'GET' | 'POST' | 'PUT';
+  method?: 'GET' | 'POST' | 'PUT' | 'PATCH' | 'DELETE';
   json?: unknown; // тело запроса; сериализуется здесь
+  form?: Record<string, string>; // application/x-www-form-urlencoded (вход по OAuth2 password flow)
+  auth?: boolean; // false — не добавлять токен и не пытаться обновлять его (сам вход, регистрация, обновление)
 }
 
-export async function request(
+// Токен — только для собственного backend: Open Library и любые чужие адреса его не получают
+const isOwnApi = (base: string | undefined): boolean => base === LIBRARY_API;
+
+let refreshing: Promise<boolean> | null = null;
+
+// Обновление access по refresh-токену; параллельные запросы ждут один общий вызов
+function refreshAccess(): Promise<boolean> {
+  refreshing ??= (async () => {
+    const tokens = session.get();
+    if (!tokens) return false;
+    try {
+      const data = (await request('/auth/refresh', { base: LIBRARY_API, method: 'POST', json: { refresh_token: tokens.refresh }, auth: false })) as {
+        access_token?: unknown;
+      };
+      if (typeof data.access_token !== 'string') return false;
+      session.setAccess(data.access_token);
+      return true;
+    } catch {
+      return false;
+    }
+  })().finally(() => {
+    refreshing = null;
+  });
+  return refreshing;
+}
+
+export async function request(path: string, options: RequestOptions = {}): Promise<unknown> {
+  try {
+    return await send(path, options);
+  } catch (error) {
+    const own = isOwnApi(options.base) && options.auth !== false;
+    if (!(error instanceof ApiError) || error.status !== 401 || !own || !session.get()) throw error;
+    // access просрочен или отозван: один раз пробуем обновить и повторить запрос; не вышло — сессия закончена
+    if (await refreshAccess()) {
+      try {
+        return await send(path, options);
+      } catch (retryError) {
+        if (!(retryError instanceof ApiError) || retryError.status !== 401) throw retryError;
+      }
+    }
+    session.notifyUnauthorized();
+    throw error;
+  }
+}
+
+async function send(
   path: string,
-  { params, signal, timeout = TIMEOUT_MS, base, method = 'GET', json }: RequestOptions = {},
+  { params, signal, timeout = TIMEOUT_MS, base, method = 'GET', json, form, auth = true }: RequestOptions,
 ): Promise<unknown> {
   const inner = new AbortController();
   let timedOut = false;
@@ -41,19 +89,24 @@ export async function request(
   if (signal?.aborted) inner.abort();
   else signal?.addEventListener('abort', onOuterAbort, { once: true });
 
-  const headers = json === undefined ? DEFAULT_HEADERS : { ...DEFAULT_HEADERS, 'Content-Type': 'application/json' };
+  const headers: Record<string, string> = { ...DEFAULT_HEADERS };
+  if (json !== undefined) headers['Content-Type'] = 'application/json';
+  if (form !== undefined) headers['Content-Type'] = 'application/x-www-form-urlencoded';
+  const tokens = auth && isOwnApi(base) ? session.get() : null;
+  if (tokens) headers.Authorization = `Bearer ${tokens.access}`;
   try {
     const response = await fetch(buildUrl(path, params, base), {
       method,
       headers,
       signal: inner.signal,
-      body: json === undefined ? undefined : JSON.stringify(json),
+      body: form !== undefined ? new URLSearchParams(form).toString() : json === undefined ? undefined : JSON.stringify(json),
     });
     // fetch не бросает исключение на 404/500 — проверяем сами; тело ошибки сохраняем для 422/409
     if (!response.ok) {
       const body = (await response.json().catch(() => undefined)) as unknown;
       throw new ApiError(`HTTP ${response.status}`, 'http', response.status, body);
     }
+    if (response.status === 204) return undefined; // DELETE без тела
     try {
       return (await response.json()) as unknown;
     } catch (error) {

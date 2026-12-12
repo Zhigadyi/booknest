@@ -10,9 +10,9 @@ declare module 'react-router-dom' {
   export function Link(props: { to: string; className?: string; children?: ReactNode }): ReactElement;
   export function NavLink(props: { to: string; end?: boolean; className?: (state: { isActive: boolean }) => string; children?: ReactNode }): ReactElement;
   export function useParams(): Readonly<Record<string, string | undefined>>;
-  export function useNavigate(): (to: string, options?: { replace?: boolean }) => void;
+  export function useNavigate(): (to: string, options?: { replace?: boolean; state?: unknown }) => void;
   export function useLocation(): { pathname: string; search: string; state: unknown };
-  export function useSearchParams(): [URLSearchParams, (next: URLSearchParams, options?: { replace?: boolean }) => void];
+  export function useSearchParams(): [URLSearchParams, (next: URLSearchParams, options?: { replace?: boolean; state?: unknown }) => void];
 }
 declare module 'react-hook-form' {
   import type { FormEvent } from 'react';

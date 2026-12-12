@@ -63,3 +63,12 @@ export interface ErrorText {
   title: string;
   hint: string;
 }
+
+// Пользователь, как его отдаёт /auth/me (без служебных полей)
+export type Role = 'member' | 'librarian';
+export interface AuthUser {
+  id: number;
+  email: string;
+  fullName: string;
+  role: Role;
+}

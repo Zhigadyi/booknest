@@ -1,12 +1,15 @@
 import { Link } from 'react-router-dom';
 import { coverUrl } from '../../api/books';
 import type { BookView } from '../../shared/types';
+import { useAuth } from '../auth/AuthContext';
+import { canManageCatalog } from '../auth/roles';
 
 interface BookDetailsProps {
   book: BookView;
 }
 
 export function BookDetails({ book }: BookDetailsProps) {
+  const { user } = useAuth();
   const cover = coverUrl(book.cover, 'L');
   return (
     <article className="book">
@@ -44,11 +47,13 @@ export function BookDetails({ book }: BookDetailsProps) {
             </ul>
           </section>
         ) : null}
-        <p>
-          <Link className="button button--secondary" to={`/books/${encodeURIComponent(book.id)}/edit`}>
-            Редактировать
-          </Link>
-        </p>
+        {canManageCatalog(user) ? (
+          <p>
+            <Link className="button button--secondary" to={`/books/${encodeURIComponent(book.id)}/edit`}>
+              Редактировать
+            </Link>
+          </p>
+        ) : null}
       </div>
     </article>
   );

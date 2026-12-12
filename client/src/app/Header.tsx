@@ -1,5 +1,6 @@
 import { Link, NavLink } from 'react-router-dom';
 import { useAuth } from '../features/auth/AuthContext';
+import { canManageCatalog } from '../features/auth/roles';
 import { ThemeToggle } from '../features/theme/ThemeToggle';
 import { useWishlist } from '../features/wishlist/useWishlist';
 import { Badge } from '../shared/ui/Badge';
@@ -21,11 +22,13 @@ export function Header() {
               Каталог
             </NavLink>
           </li>
-          <li className="nav__item">
-            <NavLink className={linkClass} to="/books/new" end>
-              Добавить книгу
-            </NavLink>
-          </li>
+          {canManageCatalog(user) ? (
+            <li className="nav__item">
+              <NavLink className={linkClass} to="/books/new" end>
+                Добавить книгу
+              </NavLink>
+            </li>
+          ) : null}
           <li className="nav__item">
             <NavLink className={linkClass} to="/wishlist">
               Мой список <Badge tone="accent">{items.length}</Badge>
@@ -37,7 +40,7 @@ export function Header() {
         <ThemeToggle />
         {user ? (
           <>
-            <span className="account__name">{user.name}</span>
+            <span className="account__name">{user.fullName}</span>
             <Button variant="secondary" onClick={logout}>
               Выйти
             </Button>

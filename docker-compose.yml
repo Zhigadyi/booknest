@@ -1,0 +1,81 @@
+# Запуск: cp .env.example .env (заполнить) && docker compose up -d --build
+# Секретов в этом файле нет: все значения берутся из .env (см. .env.example).
+services:
+  db:
+    image: postgres:16-alpine
+    restart: unless-stopped
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?задайте POSTGRES_USER в .env}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?задайте POSTGRES_PASSWORD в .env}
+      POSTGRES_DB: ${POSTGRES_DB:?задайте POSTGRES_DB в .env}
+    volumes:
+      - pgdata:/var/lib/postgresql/data      # именованный том: данные переживают down/up (теряются только при down -v)
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+    # ports не публикуются: к БД ходит только api по имени сервиса
+
+  api:
+    build:
+      context: ./backend
+      target: runtime
+    restart: unless-stopped
+    environment:
+      # хост — имя сервиса db, не localhost
+      BOOKNEST_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
+      BOOKNEST_SECRET_KEY: ${BOOKNEST_SECRET_KEY:?задайте BOOKNEST_SECRET_KEY в .env (openssl rand -hex 32)}
+      BOOKNEST_CORS_ORIGINS: ${BOOKNEST_CORS_ORIGINS:-[]}
+      BOOKNEST_LOG_LEVEL: ${BOOKNEST_LOG_LEVEL:-INFO}
+      BOOKNEST_ACCESS_TOKEN_MINUTES: ${BOOKNEST_ACCESS_TOKEN_MINUTES:-15}
+      BOOKNEST_REFRESH_TOKEN_DAYS: ${BOOKNEST_REFRESH_TOKEN_DAYS:-7}
+    depends_on:
+      db:
+        condition: service_healthy           # миграции стартуют, только когда БД принимает соединения
+    expose:
+      - "8000"                               # доступен соседям по сети compose, но не снаружи
+
+  web:
+    build:
+      context: ./client
+    restart: unless-stopped
+    ports:
+      - "${WEB_PORT:-8080}:80"               # единственный опубликованный порт: статика + /api
+    depends_on:
+      api:
+        condition: service_healthy
+
+  # Профиль test: docker compose --profile test run --rm api-tests ; код выхода = код выхода pytest.
+  # БЕЗ BOOKNEST_TEST_DATABASE_URL API-тесты на БД пропускаются; ниже подключается отдельная БД test-db.
+  test-db:
+    image: postgres:16-alpine
+    profiles: ["test"]
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD}
+      POSTGRES_DB: booknest_test
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d booknest_test"]
+      interval: 3s
+      timeout: 3s
+      retries: 10
+
+  api-tests:
+    build:
+      context: ./backend
+      target: test
+    profiles: ["test"]
+    environment:
+      BOOKNEST_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@test-db:5432/booknest_test
+      BOOKNEST_TEST_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@test-db:5432/booknest_test
+      BOOKNEST_SECRET_KEY: ${BOOKNEST_SECRET_KEY:?задайте BOOKNEST_SECRET_KEY в .env}
+    depends_on:
+      test-db:
+        condition: service_healthy
+    volumes:
+      - ./db:/db:ro                          # seed.sql для тестов лежит вне контекста сборки
+    command: sh -c "alembic upgrade head && pytest -q"
+
+volumes:
+  pgdata:

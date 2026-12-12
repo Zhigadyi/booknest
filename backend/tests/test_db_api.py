@@ -38,15 +38,52 @@ def engine():
     engine.dispose()
 
 
+PASSWORD = "Книга2026"
+SECRET = "0123456789abcdef0123456789abcdefXY"
+
+
 @pytest.fixture
-def client(engine):
-    from fastapi.testclient import TestClient
+def app(engine):
+    from sqlalchemy import text
 
     from app.config import Settings
+    from app.core.security import hash_password
     from app.db.session import make_session_factory
     from app.main import create_app
 
-    app = create_app(Settings(database_url=URL), make_session_factory(engine))
+    with engine.begin() as conn:  # два пользователя с паролем: у seed-читателей пароля нет
+        for email, role in (("lib@example.com", "librarian"), ("member@example.com", "member")):
+            conn.execute(
+                text("INSERT INTO users (email, full_name, password_hash, role) VALUES (:e, :n, :h, :r)"),
+                {"e": email, "n": "Тест Тестов", "h": hash_password(PASSWORD), "r": role},
+            )
+    return create_app(Settings(database_url=URL, secret_key=SECRET), make_session_factory(engine))
+
+
+def _login(app, email):
+    from fastapi.testclient import TestClient
+
+    client = TestClient(app, raise_server_exceptions=False)
+    token = client.post("/api/v1/auth/token", data={"username": email, "password": PASSWORD}).json()["access_token"]
+    client.headers["Authorization"] = f"Bearer {token}"
+    return client
+
+
+@pytest.fixture
+def client(app):
+    """Клиент от имени librarian: прежние сценарии каталога и выдач выполняются с правами библиотекаря."""
+    return _login(app, "lib@example.com")
+
+
+@pytest.fixture
+def member(app):
+    return _login(app, "member@example.com")
+
+
+@pytest.fixture
+def guest(app):
+    from fastapi.testclient import TestClient
+
     return TestClient(app, raise_server_exceptions=False)
 
 
@@ -120,3 +157,37 @@ def test_no_n_plus_one_on_book_list(client, engine):
     assert client.get("/api/v1/books", params={"size": 30}).status_code == 200
     # count + книги + selectinload(author) + selectinload(genre_links) + selectinload(genre): число не растёт с размером страницы
     assert len(statements) <= 6, statements
+
+
+def test_guest_and_member_cannot_change_catalog(guest, member):
+    assert guest.post("/api/v1/books", json=NEW).status_code == 401
+    assert member.post("/api/v1/books", json=NEW).status_code == 403
+    assert member.delete("/api/v1/books/1").status_code == 403
+    assert guest.get("/api/v1/books").status_code == 200  # чтение каталога открыто
+
+
+def test_member_takes_book_for_self_and_cannot_see_foreign_loans(client, member):
+    me = member.get("/api/v1/auth/me").json()
+    loan = member.post("/api/v1/loans", json={"bookId": 4})
+    assert loan.status_code == 201 and loan.json()["userId"] == me["id"]
+    assert member.post("/api/v1/loans", json={"bookId": 5, "userId": 1}).status_code == 403
+    foreign = client.post("/api/v1/loans", json={"userId": 1, "bookId": 5}).json()["id"]
+    assert member.get(f"/api/v1/loans/{foreign}").status_code == 404
+    assert member.patch(f"/api/v1/loans/{foreign}", json={"returned": True}).status_code == 404
+    assert [x["userId"] for x in member.get("/api/v1/loans", params={"user_id": 1}).json()["items"]] == [me["id"]]
+
+
+def test_login_errors_and_refresh(guest):
+    bad = guest.post("/api/v1/auth/token", data={"username": "lib@example.com", "password": "Неверный1"})
+    unknown = guest.post("/api/v1/auth/token", data={"username": "nobody@example.com", "password": "Неверный1"})
+    assert bad.status_code == unknown.status_code == 401 and bad.json() == unknown.json()
+    tokens = guest.post("/api/v1/auth/token", data={"username": "lib@example.com", "password": PASSWORD}).json()
+    assert guest.post("/api/v1/auth/refresh", json={"refresh_token": tokens["refresh_token"]}).status_code == 200
+    assert guest.post("/api/v1/auth/refresh", json={"refresh_token": tokens["access_token"]}).status_code == 401
+
+
+def test_register_makes_member_and_hides_hash(guest):
+    body = {"email": "new@example.com", "fullName": "Новый Читатель", "password": PASSWORD, "role": "librarian"}
+    created = guest.post("/api/v1/auth/register", json=body)
+    assert created.status_code == 201 and created.json()["role"] == "member" and "password" not in str(created.json()).lower()
+    assert guest.post("/api/v1/auth/register", json=body).status_code == 409

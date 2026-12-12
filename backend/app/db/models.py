@@ -62,9 +62,7 @@ class BookGenre(Base):
     )
 
     book_id: Mapped[int] = mapped_column(ForeignKey("books.id", ondelete="CASCADE", name="book_genres_book_fk"), primary_key=True)
-    genre_id: Mapped[int] = mapped_column(
-        ForeignKey("genres.id", ondelete="RESTRICT", name="book_genres_genre_fk"), primary_key=True
-    )
+    genre_id: Mapped[int] = mapped_column(ForeignKey("genres.id", ondelete="RESTRICT", name="book_genres_genre_fk"), primary_key=True)
     is_primary: Mapped[bool] = mapped_column(server_default=text("false"))
 
     genre: Mapped[Genre] = relationship()
@@ -116,11 +114,15 @@ class User(Base):
     __table_args__ = (
         CheckConstraint(r"email ~ '^[^@\s]+@[^@\s]+\.[^@\s]+$'", name="users_email_fmt"),
         CheckConstraint("char_length(full_name) BETWEEN 2 AND 120", name="users_name_len"),
+        CheckConstraint("role IN ('member', 'librarian')", name="users_role_chk"),
     )
 
     id: Mapped[int] = mapped_column(Integer, primary_key=True)
     email: Mapped[str] = mapped_column(Text)
     full_name: Mapped[str] = mapped_column(Text)
+    password_hash: Mapped[str] = mapped_column(Text, server_default="!")  # bcrypt; наружу не отдаётся ни одной схемой
+    role: Mapped[str] = mapped_column(Text, server_default="member")
+    is_active: Mapped[bool] = mapped_column(server_default=text("true"))
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
 
     profile: Mapped["Profile | None"] = relationship(back_populates="user", uselist=False)
@@ -170,10 +172,7 @@ class Loan(Base):
 
 # Число книг «на руках» — коррелированный подзапрос, считается в БД вместе с выборкой книги
 Book.on_hand = column_property(  # type: ignore[attr-defined]
-    select(func.count(Loan.id))
-    .where(Loan.book_id == Book.id, Loan.returned_at.is_(None))
-    .correlate_except(Loan)
-    .scalar_subquery()
+    select(func.count(Loan.id)).where(Loan.book_id == Book.id, Loan.returned_at.is_(None)).correlate_except(Loan).scalar_subquery()
 )
 
 # e-mail уникален без учёта регистра (функциональный индекс)

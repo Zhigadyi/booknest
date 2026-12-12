@@ -45,9 +45,7 @@ def run(step: str, module: types.ModuleType) -> None:
 def dump() -> str:
     out = subprocess.run(["pg_dump", "-s", "--no-owner", "-d", DB], capture_output=True, text=True, check=True).stdout
     return "\n".join(
-        line
-        for line in out.splitlines()
-        if line and not line.startswith(("--", "SET ", "SELECT pg_catalog", "\\restrict", "\\unrestrict"))
+        line for line in out.splitlines() if line and not line.startswith(("--", "SET ", "SELECT pg_catalog", "\\restrict", "\\unrestrict"))
     )
 
 
@@ -57,16 +55,17 @@ def tables() -> str:
 
 subprocess.run(["dropdb", "--if-exists", DB], check=True)
 subprocess.run(["createdb", DB], check=True)
-m1, m2 = load("0001"), load("0002")
-assert m2.down_revision == m1.revision and m1.down_revision is None, "цепочка ревизий нарушена"
+m1, m2, m3 = load("0001"), load("0002"), load("0003")
+assert m3.down_revision == m2.revision and m2.down_revision == m1.revision and m1.down_revision is None, "цепочка ревизий нарушена"
 run("upgrade", m1)
 run("upgrade", m2)
+run("upgrade", m3)
 print("после upgrade head:", tables())
 expected = tables()
 mine = dump()
 subprocess.run(["dropdb", DB], check=True)
 subprocess.run(["createdb", DB], check=True)
-for f in ("schema.sql", "indexes.sql"):
+for f in ("schema.sql", "indexes.sql", "auth.sql"):
     psql((ROOT.parent / "db" / f).read_text(encoding="utf-8").replace("BEGIN;", "").replace("COMMIT;", ""))
 reference = dump()
 print("схема миграций == db/schema.sql + db/indexes.sql:", mine == reference)
@@ -78,6 +77,17 @@ subprocess.run(["dropdb", DB], check=True)
 subprocess.run(["createdb", DB], check=True)
 run("upgrade", m1)
 run("upgrade", m2)
+psql("INSERT INTO users (email, full_name) VALUES ('old@example.com', 'Старый читатель')")  # данные до миграции 0003
+run("upgrade", m3)
+print(
+    "существующий читатель получил непригодный хеш '!', роль member:",
+    psql("select password_hash || role || is_active from users").strip() == "!membertrue",
+)
+run("downgrade", m3)
+print(
+    "после downgrade 0003 столбца password_hash нет:",
+    psql("select count(*) from information_schema.columns where table_name='users' and column_name='password_hash'").strip() == "0",
+)
 run("downgrade", m2)
 print(
     "после downgrade -1 таблицы целы:",
@@ -89,5 +99,6 @@ run("downgrade", m1)
 print("после downgrade base таблиц:", repr(tables()))
 run("upgrade", m1)
 run("upgrade", m2)
+run("upgrade", m3)
 print("повторный upgrade head:", tables() == expected)
 subprocess.run(["dropdb", DB], check=True)

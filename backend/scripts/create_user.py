@@ -1,9 +1,11 @@
 """Создание пользователя из командной строки (так заводят librarian — через API это сделать нельзя).
 Пароль запрашивается интерактивно и в историю командной строки не попадает.
-Использование: python scripts/create_user.py EMAIL "Полное имя" [--role librarian|member]"""
+Для автоматизации (развёртывание): --password-env ИМЯ_ПЕРЕМЕННОЙ берёт пароль из окружения (не из аргументов командной строки).
+Использование: python scripts/create_user.py EMAIL "Полное имя" [--role librarian|member] [--password-env VAR]"""
 
 import argparse
 import getpass
+import os
 import sys
 from pathlib import Path
 
@@ -22,10 +24,14 @@ def main() -> None:
     parser.add_argument("email")
     parser.add_argument("full_name")
     parser.add_argument("--role", choices=["member", "librarian"], default="librarian")
+    parser.add_argument("--password-env", metavar="VAR", help="взять пароль из переменной окружения")
     args = parser.parse_args()
-    password = validate_password(getpass.getpass("Пароль: "))
-    if getpass.getpass("Повторите пароль: ") != password:
-        raise SystemExit("Пароли не совпадают")
+    if args.password_env:
+        password = validate_password(os.environ.get(args.password_env, ""))
+    else:
+        password = validate_password(getpass.getpass("Пароль: "))
+        if getpass.getpass("Повторите пароль: ") != password:
+            raise SystemExit("Пароли не совпадают")
     session_factory = make_session_factory(make_engine(get_settings().database_url))
     with session_factory() as session:
         session.add(User(email=validate_email(args.email), full_name=args.full_name, password_hash=hash_password(password), role=args.role))

@@ -1,0 +1,25 @@
+# Проверка резервного копирования на локальном PostgreSQL 16: те же команды pg_dump/pg_restore, что в deploy/backup.sh и deploy/restore-check.sh.
+# Через docker exec их запустить не удалось (в среде проверки закрыт Docker Hub). Это НЕ проверка на VPS.
+$ pg_dump -d bn_prod -Fc > booknest-test.dump
+34458 bytes
+$ pg_restore -d restore_check --no-owner --exit-on-error < dump
+pg_restore: OK (код выхода 0)
+restore_check: books users loans = 30 10 20
+bn_prod: books users loans = 30 10 20
+$ psql -d restore_check -c "\dt"
+            List of relations
+ Schema |    Name     | Type  |  Owner   
+--------+-------------+-------+----------
+ public | authors     | table | postgres
+ public | book_genres | table | postgres
+ public | books       | table | postgres
+ public | genres      | table | postgres
+ public | loans       | table | postgres
+ public | profiles    | table | postgres
+ public | users       | table | postgres
+(7 rows)
+
+# ротация: из 5 файлов оставить 3 самых новых
+booknest-1.dump
+booknest-2.dump
+booknest-3.dump

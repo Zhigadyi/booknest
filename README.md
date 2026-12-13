@@ -54,12 +54,25 @@ docker compose up -d --build
 - Тесты в контейнере (код выхода = код выхода pytest): `docker compose --profile test run --rm api-tests`.
 - Логи: `docker compose logs -f api`; `request_id` из ошибки ищется в них через `grep`.
 
+## Публичное развёртывание (ЛР 12)
+**Адрес:** `https://<ВПИШИТЕ-ВАШ-ДОМЕН>` (заполняется после развёртывания).
+**Тестовые учётные записи** (создаёт `deploy/seed-demo.sh`, значения по умолчанию из `.env.example`; только для демо-базы):
+
+| Роль | E-mail | Пароль |
+|---|---|---|
+| Библиотекарь | `librarian@booknest.example` | `DemoLibrarian2026` |
+| Читатель | `reader@booknest.example` | `DemoReader2026` |
+
+Подготовка сервера, HTTPS, обновление, резервные копии и диагностика — в [`docs/deployment.md`](docs/deployment.md).
+
 ### Переменные окружения Docker (`.env`)
 | Переменная | Назначение |
 |---|---|
 | `POSTGRES_USER`, `POSTGRES_PASSWORD`, `POSTGRES_DB` | учётные данные и имя БД; пароль — без символов `@ : / ? # %` |
 | `BOOKNEST_SECRET_KEY` | ключ подписи токенов, ≥32 символов |
-| `WEB_PORT` | внешний порт приложения (по умолчанию 8080) |
+| `WEB_PORT` | внешний порт приложения (по умолчанию 8080; на сервере порты 80/443 задаёт `docker-compose.prod.yml`) |
+| `DOMAIN`, `LETSENCRYPT_EMAIL` | только сервер: домен и e-mail для Let's Encrypt |
+| `DEMO_LIBRARIAN_EMAIL/PASSWORD`, `DEMO_READER_EMAIL/PASSWORD` | демо-учётные записи (`deploy/seed-demo.sh`) |
 | `BOOKNEST_CORS_ORIGINS`, `BOOKNEST_LOG_LEVEL`, `BOOKNEST_ACCESS_TOKEN_MINUTES`, `BOOKNEST_REFRESH_TOKEN_DAYS` | необязательные настройки backend |
 
 CI (`.github/workflows/ci.yml`) на каждый Pull Request: линтер и типы, миграции и pytest на PostgreSQL, сборка и тесты клиента, сборка образов и проверка запуска через compose.

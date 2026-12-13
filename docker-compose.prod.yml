@@ -1,0 +1,28 @@
+# Надстройка для сервера: docker compose -f docker-compose.yml -f docker-compose.prod.yml up -d --build
+# (команды обёрнуты скриптами в deploy/). Добавляет HTTPS и продление сертификата.
+services:
+  web:
+    ports: !override
+      - "80:80"
+      - "443:443"                            # снаружи открыты только 80 и 443; всё остальное — внутри сети compose
+    environment:
+      DOMAIN: ${DOMAIN:?задайте DOMAIN в .env}
+    volumes:
+      - ./deploy/nginx.prod.conf.template:/etc/nginx/templates/default.conf.template:ro
+      - ./deploy/certbot/conf:/etc/letsencrypt:ro
+      - ./deploy/certbot/www:/var/www/certbot:ro
+      - ./deploy/nginx-reload-loop.sh:/docker-entrypoint.d/40-reload-loop.sh:ro   # раз в 6 ч перечитывает конфигурацию: подхватывает продлённый сертификат
+
+  certbot:
+    image: certbot/certbot:v2.11.0
+    restart: unless-stopped
+    logging:
+      driver: json-file
+      options:
+        max-size: "10m"
+        max-file: "3"
+    volumes:
+      - ./deploy/certbot/conf:/etc/letsencrypt
+      - ./deploy/certbot/www:/var/www/certbot
+    # дважды в сутки certbot проверяет срок; продлевает, когда осталось меньше 30 дней
+    entrypoint: ["/bin/sh", "-c", "trap exit TERM; while :; do certbot renew --webroot -w /var/www/certbot --quiet; sleep 12h & wait $${!}; done"]

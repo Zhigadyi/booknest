@@ -1,9 +1,17 @@
 # Запуск: cp .env.example .env (заполнить) && docker compose up -d --build
 # Секретов в этом файле нет: все значения берутся из .env (см. .env.example).
+# ротация журналов: не больше 3 файлов по 10 МБ на контейнер, диск не переполняется
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   db:
     image: postgres:16-alpine
     restart: unless-stopped
+    logging: *default-logging
     environment:
       POSTGRES_USER: ${POSTGRES_USER:?задайте POSTGRES_USER в .env}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?задайте POSTGRES_PASSWORD в .env}
@@ -22,6 +30,7 @@ services:
       context: ./backend
       target: runtime
     restart: unless-stopped
+    logging: *default-logging
     environment:
       # хост — имя сервиса db, не localhost
       BOOKNEST_DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB}
@@ -40,6 +49,7 @@ services:
     build:
       context: ./client
     restart: unless-stopped
+    logging: *default-logging
     ports:
       - "${WEB_PORT:-8080}:80"               # единственный опубликованный порт: статика + /api
     depends_on:

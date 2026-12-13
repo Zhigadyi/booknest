@@ -74,7 +74,7 @@ jobs:
       - name: Проверка compose-файла и сборка образов
         run: |
           cp .env.example .env
-          sed -i 's/^POSTGRES_PASSWORD=$/POSTGRES_PASSWORD=ci_only_password/; s/^BOOKNEST_SECRET_KEY=$/BOOKNEST_SECRET_KEY=ci-only-secret-key-not-used-anywhere-0123456789/' .env
+          sed -i "s/^POSTGRES_PASSWORD=\$/POSTGRES_PASSWORD=$(openssl rand -hex 16)/; s/^BOOKNEST_SECRET_KEY=\$/BOOKNEST_SECRET_KEY=$(openssl rand -hex 32)/" .env   # одноразовые случайные значения
           docker compose config -q
           docker compose build
       - name: Запуск с нуля и проверка приложения
